@@ -309,12 +309,146 @@ dialog#terms::backdrop,dialog#ranking::backdrop{background:rgba(5,2,12,.72)}
   .btnRow{flex-wrap:nowrap} button.primary{min-width:0}
   button.ghost{white-space:nowrap;font-size:13px;padding:12px 12px}
 }
+@media(min-width:701px) and (max-height:920px){
+#marquee{padding:10px 14px 14px}#marquee h1{font-size:30px}
+.ledNum{font-size:34px}.ledBox.small .ledNum{font-size:24px}
+#ledPanel{padding:5px 12px}#toggleRow{padding-top:5px}
+.card{padding:12px 18px 10px}.steps li{padding:7px 8px}
+#deck{padding:6px 16px}footer{padding:7px 12px 9px}
+.steps span{display:none}.card p.lead{margin-bottom:8px}.steps{margin-bottom:8px}.privacyNote{margin-bottom:8px;padding:7px 12px}button.primary{padding:12px 16px}#stage{min-height:300px}
+}
 @media (prefers-reduced-motion: reduce){
   .bulb{animation-duration:2.4s}
   #pad{animation:none}
   .barItem .bar,#rankStamp.stampIn{animation:none}
   #pad .ripple{animation-duration:.01s}
 }
+
+/* ===== Astra工業筐体言語（丸UI全廃） ===== */
+:root{--chamfer:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+--chamfer-s:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+--chrome:linear-gradient(180deg,#f2f0f3,#9b96a3 18%,#53505b 48%,#bab6c1 55%,#6c6774 82%,#37333e);
+--hazard:repeating-linear-gradient(-45deg,#e6a624 0 12px,#19151d 12px 24px)}
+*{border-radius:0 !important}
+.bulb,#pad,#pad::after,#pad .ripple,#goLamp .lamp,#deck .deckBtn{border-radius:50% !important}
+body{background:radial-gradient(760px 420px at 50% -8%,rgba(124,58,237,.34),transparent 62%),#07040f}
+#cabinet{background:linear-gradient(180deg,#4b1d7e,#2a1450 16%,#1b0f33 55%,#100722);
+border-left:3px solid #8a7fa8;border-right:3px solid #8a7fa8;
+box-shadow:inset 0 0 0 2px #120826,inset 0 0 0 4px rgba(186,182,193,.28),0 30px 90px rgba(0,0,0,.8)}
+@media(min-width:700px){#cabinet{clip-path:var(--chamfer)}}
+/* ネジ（四隅の金属点） */
+#marquee,#ledPanel,#deck,.card{
+background-image:radial-gradient(circle at 50% 42%,#e8e4ee 0 2px,#6c6774 3px,#2c2833 4.5px,transparent 5.5px),
+radial-gradient(circle at 50% 42%,#e8e4ee 0 2px,#6c6774 3px,#2c2833 4.5px,transparent 5.5px),
+radial-gradient(circle at 50% 42%,#e8e4ee 0 2px,#6c6774 3px,#2c2833 4.5px,transparent 5.5px),
+radial-gradient(circle at 50% 42%,#e8e4ee 0 2px,#6c6774 3px,#2c2833 4.5px,transparent 5.5px);
+background-size:14px 14px;background-repeat:no-repeat;
+background-position:5px 5px,calc(100% - 5px) 5px,5px calc(100% - 5px),calc(100% - 5px) calc(100% - 5px)}
+#marquee{clip-path:var(--chamfer);border:0;padding:18px 14px 20px;
+background-color:#a10818;background-blend-mode:normal;
+box-shadow:inset 0 0 0 3px #ffd23f,inset 0 0 0 6px #5c040b,inset 0 14px 22px rgba(255,255,255,.22),inset 0 -18px 26px rgba(0,0,0,.5)}
+#marquee::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--hazard)}
+#marquee h1{font-style:italic;transform:skewX(-6deg);letter-spacing:.01em}
+#marquee .sub{display:inline-block;background:#19151d;color:#ffd23f;padding:2px 18px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);letter-spacing:.42em}
+#ledPanel{clip-path:var(--chamfer-s);border:0;background-color:#0a080e;
+box-shadow:inset 0 0 0 2px #6c6774,inset 0 0 0 4px #19151d,inset 0 0 30px #000}
+.ledBox .cap{color:#cfc8de}.ledBox .cap::before,.ledBox .cap::after{content:" — ";color:#e8262d}
+#goLamp .lamp{border:3px solid #6c6774;box-shadow:inset 0 2px 5px rgba(0,0,0,.85),0 0 0 3px #19151d}
+#goLamp .cap{background:#14532d;color:#d8ffe2;padding:1px 10px;clip-path:var(--chamfer-s);letter-spacing:.24em}
+/* 7セグメントLED */
+.ledNum{font-size:clamp(36px,9.5vw,50px);display:flex;justify-content:center;gap:.09em;background:none;line-height:1;padding:.06em 0}
+.segDigit{position:relative;width:.58em;height:1em;flex:none;filter:drop-shadow(0 0 .06em currentColor)}
+.segDigit i{position:absolute;background:currentColor;opacity:.07}
+.segDigit i.on{opacity:1}
+.segDigit .a{top:0;left:.07em;right:.07em;height:.11em;clip-path:polygon(0 50%,18% 0,82% 0,100% 50%,82% 100%,18% 100%)}
+.segDigit .g{top:.445em;left:.07em;right:.07em;height:.11em;clip-path:polygon(0 50%,18% 0,82% 0,100% 50%,82% 100%,18% 100%)}
+.segDigit .d{bottom:0;left:.07em;right:.07em;height:.11em;clip-path:polygon(0 50%,18% 0,82% 0,100% 50%,82% 100%,18% 100%)}
+.segDigit .f{top:.07em;left:0;width:.11em;height:.4em;clip-path:polygon(50% 0,100% 14%,100% 86%,50% 100%,0 86%,0 14%)}
+.segDigit .b{top:.07em;right:0;width:.11em;height:.4em;clip-path:polygon(50% 0,100% 14%,100% 86%,50% 100%,0 86%,0 14%)}
+.segDigit .e{bottom:.07em;left:0;width:.11em;height:.4em;clip-path:polygon(50% 0,100% 14%,100% 86%,50% 100%,0 86%,0 14%)}
+.segDigit .c{bottom:.07em;right:0;width:.11em;height:.4em;clip-path:polygon(50% 0,100% 14%,100% 86%,50% 100%,0 86%,0 14%)}
+.ledBox.small .ledNum{font-size:clamp(26px,6.5vw,34px)}
+@media(max-width:640px){.ledNum{font-size:36px}.ledBox.small .ledNum{font-size:26px}}
+/* トグル・ボタン＝面取りプレート */
+.toggle{clip-path:var(--chamfer-s);border:0;background:#19151d;color:#b8aed6;box-shadow:inset 0 0 0 2px #55338f;padding:7px 15px}
+.toggle[aria-pressed="true"]{background:#ffd23f;color:#19151d;box-shadow:inset 0 -4px 0 #b8860b}
+#stage{clip-path:var(--chamfer);border-top:6px solid #6c6774;border-bottom:6px solid #37333e;
+box-shadow:inset 0 0 0 3px #120826,inset 0 0 70px rgba(0,0,0,.7)}
+#stage::before,#stage::after{background:var(--hazard);opacity:1;width:10px}
+#stage::before{left:0}#stage::after{right:0}
+/* 吊り下げパッド＋アーム＋ステッチ */
+#padArm{position:absolute;left:50%;top:0;width:54px;height:calc(46% - min(29%,150px) + 14px);transform:translateX(-50%);z-index:1;pointer-events:none;
+background:linear-gradient(90deg,#37333e,#bab6c1 30%,#53505b 55%,#e8e4ee 78%,#37333e);
+clip-path:polygon(38% 0,62% 0,62% 78%,100% 100%,0 100%,38% 78%)}
+#pad{opacity:.84;box-shadow:0 22px 44px rgba(0,0,0,.65),inset 0 -16px 30px rgba(0,0,0,.42),inset 0 12px 22px rgba(255,255,255,.4)}
+#pad::before{content:"";position:absolute;inset:4.5%;border-radius:50%;border:2px dashed rgba(60,5,10,.55)}
+.pill{clip-path:var(--chamfer-s);border:0;background:rgba(10,6,22,.86);box-shadow:inset 0 0 0 1.5px rgba(255,210,63,.65);backdrop-filter:none}
+.pill .dot{width:9px;height:9px;transform:rotate(45deg)}
+#guide{clip-path:var(--chamfer-s);border:0;background:#19151d;box-shadow:inset 0 0 0 2px #6c6774,inset 0 -3px 0 #e6a624;backdrop-filter:none;
+font-family:ui-monospace,"Courier New",monospace;letter-spacing:.04em}
+/* メッセージ表示器（ドットマトリクス） */
+#bootMsg{position:absolute;z-index:9;left:50%;bottom:64px;transform:translateX(-50%);width:max-content;max-width:94%;
+padding:12px 26px;text-align:center;clip-path:var(--chamfer-s);color:#ffd23f;
+font-family:ui-monospace,"Courier New",monospace;font-size:clamp(17px,5vw,24px);font-weight:900;letter-spacing:.22em;
+background:radial-gradient(rgba(255,210,63,.16) 1px,transparent 1.6px) 0 0/6px 6px,#0a080e;
+box-shadow:inset 0 0 0 2px #6c6774,inset 0 0 24px #000;text-shadow:0 0 10px rgba(255,210,63,.85)}
+#bootMsg small{display:block;margin-top:4px;font-size:10.5px;letter-spacing:.14em;color:#b8aed6;text-shadow:none}
+.panel{background:rgba(5,2,12,.55)}
+.card{clip-path:var(--chamfer);border:0;background-color:#241243;
+box-shadow:inset 0 0 0 2.5px #6d45c4,inset 0 0 0 5px #150a2e,inset 0 12px 24px rgba(255,255,255,.07)}
+.card h2 .accent{font-style:italic}
+.steps li{clip-path:var(--chamfer-s);border:0;background:rgba(124,58,237,.26);box-shadow:inset 0 0 0 1.5px #6d45c4,inset 0 -4px 0 #e8262d}
+.steps .n{clip-path:var(--chamfer-s);background:linear-gradient(180deg,#ff4b3c,#a10818);box-shadow:inset 0 -3px 0 #5c040b}
+.privacyNote{clip-path:var(--chamfer-s);border:0;box-shadow:inset 0 0 0 1.5px rgba(46,230,107,.7),inset 4px 0 0 #2ee66b}
+button.primary{clip-path:var(--chamfer-s);background:linear-gradient(180deg,#ff6a55,#e8262d 45%,#a10818);
+box-shadow:inset 0 2px 0 rgba(255,255,255,.6),inset 0 -7px 0 #5c040b;font-style:italic;letter-spacing:.06em}
+button.primary:active{transform:translateY(4px);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -2px 0 #5c040b}
+button.ghost{clip-path:var(--chamfer-s);border:0;background:#19151d;box-shadow:inset 0 0 0 2px #6d45c4,inset 0 -5px 0 #0d0718}
+button.ghost:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #6d45c4,inset 0 -1px 0 #0d0718}
+#scoreNum{clip-path:var(--chamfer-s);border:0;box-shadow:inset 0 0 0 2px #6c6774,inset 0 0 34px #000}
+#rankStamp{clip-path:var(--chamfer);background:rgba(25,21,29,.72);z-index:3}
+.metrics div{clip-path:var(--chamfer-s);border:0;box-shadow:inset 0 0 0 1.5px #55338f,inset 0 -4px 0 #6d45c4}
+#historyBox{clip-path:var(--chamfer-s);border:0;box-shadow:inset 0 0 0 1.5px #55338f}
+.barItem .bar{background:repeating-linear-gradient(0deg,#4b3577 0 7px,#3a2763 7px 9px)}
+.barItem.current .bar{background:repeating-linear-gradient(0deg,#ffd23f 0 7px,#e8262d 7px 9px)}
+.spinner{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:0;background:conic-gradient(#ffd23f 0 25%,#4b3577 25% 100%)}
+#deck{clip-path:var(--chamfer-s);border:0;background-color:#2a1450;position:relative;
+box-shadow:inset 0 0 0 2px #6c6774,inset 0 10px 18px rgba(255,255,255,.1),inset 0 -12px 20px rgba(0,0,0,.55)}
+#deck::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:var(--hazard)}
+#coinSlot .slot{border:2px solid #37333e;box-shadow:inset 0 1px 0 #fff,inset 0 -6px 8px rgba(0,0,0,.4)}
+#coinSlot .slot::after{width:6px;background:#0a080e;box-shadow:inset 0 0 3px #000}
+#deck .deckBtn{box-shadow:0 6px 0 #2a0f5e,0 0 0 4px #19151d,0 0 0 6px #6c6774}
+#plate{clip-path:var(--chamfer-s);border:0;background-color:#a9a9bc;box-shadow:inset 0 1px 0 #fff,inset 0 -4px 0 #6a6a80}
+footer .linkBtn{text-decoration:none;border-bottom:2px solid #55338f;padding-bottom:1px}
+dialog#terms,dialog#ranking{clip-path:var(--chamfer);border:0;box-shadow:inset 0 0 0 2.5px #6d45c4}
+#registerBox{clip-path:var(--chamfer-s);border:0;box-shadow:inset 0 0 0 2px #ffd23f,inset 0 6px 0 #e6a624}
+#nicknameInput{border:2px solid #6c6774;background:#0a080e}
+.rankTabs button{clip-path:var(--chamfer-s);border:0;box-shadow:inset 0 0 0 2px #55338f,inset 0 -4px 0 #0d0718}
+.rankTabs button[aria-selected="true"]{box-shadow:inset 0 -4px 0 #5c040b}
+#rankingList .rk{clip-path:var(--chamfer-s)}
+#rankingList li.me{box-shadow:inset 3px 0 0 #ffd23f}
+/* 消灯（開始前・読み込み中） */
+#cabinet[data-state="idle"] .bulb,#cabinet[data-state="loading"] .bulb,#cabinet[data-state="error"] .bulb{animation:none;background:#5c4a10;box-shadow:inset 0 1px 2px rgba(0,0,0,.7)}
+#cabinet[data-state="idle"] #marquee,#cabinet[data-state="loading"] #marquee{filter:brightness(.62) saturate(.65)}
+#cabinet[data-state="idle"] .ledNum,#cabinet[data-state="loading"] .ledNum{opacity:.22}
+#cabinet[data-state="idle"] #pad{opacity:.34;animation:none;transform:translate(-50%,-50%)}
+#cabinet[data-state="idle"] #goLamp .cap{background:#1d2b21;color:#7d8a80}
+/* 起動シーケンス */
+#cabinet[data-state="boot"] .bulb{animation:bootSweep 2.8s steps(1) both;animation-delay:calc(var(--i)*32ms)}
+#cabinet[data-state="boot"] .bulbs.bottom .bulb{animation-delay:calc((17 - var(--i))*32ms)}
+@keyframes bootSweep{0%,4%{background:#5c4a10;box-shadow:none}8%,30%{background:var(--yellow);box-shadow:0 0 14px 5px rgba(255,210,63,.95)}
+38%{background:#7a5a12;box-shadow:none}46%,62%{background:var(--yellow);box-shadow:0 0 12px 4px rgba(255,210,63,.85)}
+70%{background:#7a5a12;box-shadow:none}78%,100%{background:var(--yellow);box-shadow:0 0 14px 5px rgba(255,210,63,.95)}}
+#cabinet[data-state="boot"] #pad{animation:bootPad 2.8s cubic-bezier(.3,.7,.4,1) both;opacity:.9}
+@keyframes bootPad{0%,42%{transform:translate(-50%,-185%) rotate(0deg)}55%{transform:translate(-50%,-44%) rotate(-3deg)}
+63%{transform:translate(-50%,-56%) rotate(2.4deg)}71%{transform:translate(-50%,-47%) rotate(-1.6deg)}
+79%{transform:translate(-50%,-52%) rotate(1deg)}88%,100%{transform:translate(-50%,-50%) rotate(0deg)}}
+#cabinet[data-state="boot"] #goLamp .lamp{animation:bootLamp .55s steps(1) 4}
+@keyframes bootLamp{0%,55%{background:var(--ok);box-shadow:0 0 18px 6px rgba(46,230,107,.85)}56%,100%{background:#12351f;box-shadow:inset 0 2px 5px rgba(0,0,0,.8)}}
+@media (prefers-reduced-motion: reduce){
+#cabinet[data-state="boot"] .bulb,#cabinet[data-state="boot"] #pad,#cabinet[data-state="boot"] #goLamp .lamp{animation-duration:.01s}
+}
+
 </style>
 </head>
 <body>
@@ -341,6 +475,7 @@ dialog#terms::backdrop,dialog#ranking::backdrop{background:rgba(5,2,12,.72)}
     <section id="stage" aria-label="パンチ計測画面">
       <div id="shake">
         <video id="cam" playsinline muted autoplay></video>
+        <div id="padArm" aria-hidden="true"></div>
         <div id="pad" aria-hidden="true"></div>
         <canvas id="overlay"></canvas>
         <div id="flash"></div>
@@ -352,6 +487,7 @@ dialog#terms::backdrop,dialog#ranking::backdrop{background:rgba(5,2,12,.72)}
       </div>
       <div id="guide" hidden></div>
       <div id="bigMsg" aria-live="polite"></div>
+      <div id="bootMsg" hidden></div>
 
       <!-- 開始前 -->
       <div class="panel" id="startPanel">
@@ -542,6 +678,66 @@ document.querySelectorAll(".bulbs").forEach(row => {
 });
 function setCabState(st){ cabinet.dataset.state = st; }
 
+/* ============ 7セグメントLED（Astra案） ============ */
+const SEG_MAP = {"0":"abcdef","1":"bc","2":"abged","3":"abgcd","4":"fgbc","5":"afgcd","6":"afgedc","7":"abc","8":"abcdefg","9":"abfgcd","-":"g"," ":""};
+function setLed(el, val){
+  const str = String(val);
+  el.dataset.value = str;
+  el.setAttribute("aria-label", str);
+  el.innerHTML = "";
+  for (const ch of str) {
+    const d = document.createElement("span"); d.className = "segDigit";
+    const on = SEG_MAP[ch] || "";
+    for (const seg of "abcdefg") {
+      const i = document.createElement("i");
+      i.className = seg + (on.includes(seg) ? " on" : "");
+      d.appendChild(i);
+    }
+    el.appendChild(d);
+  }
+}
+/* ============ 起動アニメーション（カメラ許可直後・約2.8秒・タップでスキップ） ============ */
+let bootTimers = [];
+const bootMsg = $("bootMsg");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+function setBootMsg(main, sub){
+  bootMsg.hidden = false;
+  bootMsg.innerHTML = "";
+  bootMsg.appendChild(document.createTextNode(main));
+  if (sub) { const sm = document.createElement("small"); sm.textContent = sub; bootMsg.appendChild(sm); }
+}
+function finishBoot(){
+  if (state !== "boot") return;
+  bootTimers.forEach(clearTimeout); bootTimers = [];
+  bootMsg.hidden = true;
+  resetMeasurement();
+  refreshBest();
+  setLed(ledScore, "---");
+  state = "calib"; setCabState("calib");
+  guide.hidden = false;
+  setGuide(mode === "demo" ? "デモ: 拳を構えています…" : "拳を画面に映して静止してください");
+}
+function startBoot(){
+  state = "boot"; setCabState("boot");
+  guide.hidden = true;
+  if (reducedMotion.matches) {
+    setLed(ledScore, "888"); setLed(ledBest, "888"); setBootMsg("SYSTEM CHECK");
+    bootTimers.push(setTimeout(finishBoot, 380));
+    return;
+  }
+  setLed(ledScore, "   "); setLed(ledBest, "   ");
+  setBootMsg("POWER ON", "タップでスキップ");
+  playBeep(220, 0.12);
+  const at = (ms, fn) => bootTimers.push(setTimeout(fn, ms));
+  at(650, () => { setLed(ledScore, "888"); setLed(ledBest, "888"); setBootMsg("SYSTEM CHECK", "タップでスキップ"); playBeep(660, 0.08); });
+  at(1350, () => { setLed(ledScore, "   "); setLed(ledBest, "   "); });
+  at(1550, () => { setLed(ledScore, "---"); refreshBest(); setBootMsg("STAND BY", "タップでスキップ"); playBeep(440, 0.08); });
+  at(2250, () => { setBootMsg("拳を構えて"); playBeep(880, 0.12); });
+  at(2800, finishBoot);
+}
+stage.addEventListener("pointerdown", () => { if (state === "boot") finishBoot(); });
+
+
 /* ============ 設定（スコア較正） ============ */
 const CFG = {
   fistThreshold: 1.0,        // 指尖-掌中心距離 / スパン がこれ未満で拳
@@ -581,7 +777,7 @@ function refreshBest(){
   const b = bestScore();
   bestPill.hidden = b === null;
   if (b !== null) bestNum.textContent = b;
-  ledBest.textContent = b === null ? "---" : String(b).padStart(3, "0");
+  setLed(ledBest, b === null ? "---" : String(b).padStart(3, "0"));
 }
 $("clearHistoryBtn").addEventListener("click", () => {
   try { localStorage.removeItem(HIST_KEY); } catch {}
@@ -859,7 +1055,7 @@ function showResult(r){
   $("resultNote").textContent = r.note;
   const scoreEl = $("scoreNum");
   if (r.invalidTitle) {
-    $("rankStamp").hidden = true; $("nearMiss").textContent = ""; ledScore.textContent = "---";
+    $("rankStamp").hidden = true; $("nearMiss").textContent = ""; setLed(ledScore, "---");
     scoreEl.innerHTML = "—";
     $("rankLine").textContent = r.invalidTitle;
     $("mRate").textContent = "-"; $("mReaction").textContent = "-"; $("mRatio").textContent = "-";
@@ -882,7 +1078,7 @@ function showResult(r){
       const eased = 1 - Math.pow(1 - k, 3);
       const shown = Math.round(r.score * eased);
       scoreEl.innerHTML = shown + "<small> 点</small>";
-      ledScore.textContent = String(shown).padStart(3, "0");
+      setLed(ledScore, String(shown).padStart(3, "0"));
       if (k - lastBeepK > 0.09 && k < 1) { lastBeepK = k; playBeep(500 + k * 900, 0.05); }
       if (k < 1 && state === "result") requestAnimationFrame(tick);
       else if (state === "result") {
@@ -1099,17 +1295,21 @@ async function startCamera(){
   }
   video.srcObject = stream;
   try { await video.play(); } catch {}
-  beginPlay();
+  beginPlay(true);
 }
-function beginPlay(){
+function beginPlay(withBoot = false){
   resetMeasurement();
   refreshBest();
   showPanel(null);
-  state = "calib"; setCabState("calib"); ledScore.textContent = "---";
-  setGuide(mode === "demo" ? "デモ: 拳を構えています…" : "拳を画面に映して静止してください");
+  setLed(ledScore, "---");
   lastVideoTime = -1; lastFrameT = 0;
   cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(loop);
+  if (withBoot) startBoot();
+  else {
+    state = "calib"; setCabState("calib");
+    setGuide(mode === "demo" ? "デモ: 拳を構えています…" : "拳を画面に映して静止してください");
+  }
 }
 function loop(t){
   rafId = requestAnimationFrame(loop);
@@ -1132,6 +1332,7 @@ function loop(t){
   drawScene(t);
 }
 function stopAll(toStart = true){
+  bootTimers.forEach(clearTimeout); bootTimers = []; bootMsg.hidden = true;
   cancelAnimationFrame(rafId);
   countdownTimers.forEach(clearTimeout); countdownTimers = [];
   if (stream) { stream.getTracks().forEach(tr => tr.stop()); stream = null; }
@@ -1180,12 +1381,12 @@ function demoLandmarks(t){
     z: 0,
   }));
 }
-function startDemo(){
+function startDemo(withBoot = true){
   ensureAudio();
   if (stream) { stream.getTracks().forEach(tr => tr.stop()); stream = null; video.srcObject = null; }
   mode = "demo";
   demo = { goSeenT: 0, punchStartT: 0 };
-  beginPlay();
+  beginPlay(withBoot);
 }
 
 /* ============ ランキング登録（任意・オプトイン） ============ */
@@ -1322,18 +1523,19 @@ for (const [tab, btn] of [["all", $("tabAll")], ["month", $("tabMonth")]]) {
 
 /* ============ ボタン ============ */
 $("startBtn").addEventListener("click", startCamera);
-$("demoBtn").addEventListener("click", startDemo);
+$("demoBtn").addEventListener("click", () => startDemo(true));
 $("retryBtn").addEventListener("click", startCamera);
-$("errorDemoBtn").addEventListener("click", startDemo);
+$("errorDemoBtn").addEventListener("click", () => startDemo(true));
 $("errorBackBtn").addEventListener("click", () => stopAll(true));
 $("againBtn").addEventListener("click", () => {
   ensureAudio();
-  if (mode === "demo") startDemo();
+  if (mode === "demo") startDemo(false);
   else if (mode === "camera" && stream) beginPlay();
   else startCamera();
 });
 $("quitBtn").addEventListener("click", () => stopAll(true));
 
+setLed(ledScore, "---");
 refreshBest();
 fitCanvas();
 </script>
