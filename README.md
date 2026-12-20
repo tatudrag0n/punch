@@ -20,6 +20,9 @@
 - カメラ映像・拳の座標は端末内処理のみ。送信・保存・録画なし
 - 解析タグ・Cookieなし。スコア履歴は localStorage に端末内のみ保存（削除ボタンあり）
 - MediaPipe のモデル/WASMも同一オリジンから自ホスト配信し、外部CDNへ接続しない
+- ランキング参加は任意（オプトイン）。参加時のみニックネーム・スコア・計測数値・日時を
+  Cloudflare D1 へ送信・保存し公開表示する。bot認証に Cloudflare Turnstile を使用
+  （登録フォームを開いた場合のみ challenges.cloudflare.com へ接続）
 
 ## 技術
 
@@ -32,15 +35,20 @@
 ## 構成
 
 - `index.html` — 本体（単一ページ、CSS/JSインライン）
+- `worker.js` — ランキングAPI（`/api/session` Turnstile検証＋HMAC短命トークン、
+  `/api/score` メトリクスからサーバ再計算してD1保存、`/api/ranking` 上位50・45秒キャッシュ）
+- `schema.sql` — D1スキーマ（無料枠のDB数上限のため既存D1 `bakudance` に `punch_` 接頭辞で相乗り）
 - `vision_bundle.mjs` / `wasm/` — MediaPipe Tasks Vision 0.10.14（自ホスト）
 - `models/hand_landmarker.task` — 手追跡モデル（float16）
 - `LICENSE-MediaPipe.txt` / `NOTICE.txt` — Apache-2.0 ライセンス表記
 
 ## 公開方法
 
-Cloudflare Workers 静的アセット + カスタムドメイン（`wrangler.jsonc`、
-workers.dev は無効）。デプロイは `~/workspace/deploy-punch.py` を実行する
-（Cloudflareトークンはプロセス内サロゲート経由、ファイルに書かない）。
+Cloudflare Workers（静的アセット + `/api/*` のみWorker先行）+ カスタムドメイン
+（`wrangler.jsonc`、workers.dev は無効）。デプロイは `~/workspace/deploy-punch.py` を
+実行する（Cloudflareトークンはプロセス内サロゲート経由、ファイルに書かない）。
+Turnstile secret / HMAC鍵 / IPハッシュ用ソルトは Worker secret のみで保持し、
+リポジトリには含めない。
 
 ## ライセンス
 
