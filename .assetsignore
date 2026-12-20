@@ -1,1 +1,5 @@
 .wrangler
+worker.js
+schema.sql
+wrangler.jsonc
+.dev.vars
