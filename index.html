@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Webパンチングマシーン | 内カメで拳を測る</title>
+<meta name="description" content="スマホの内カメで拳をリアルタイム追跡し、カメラへ向かうパンチの接近速度から0〜999の相対スコアを測るWebゲーム。映像は端末内処理のみで送信されません。">
+<meta property="og:title" content="Webパンチングマシーン">
+<meta property="og:description" content="内カメで拳をリアルタイム追跡。GOの合図でカメラに向かって1発、相対スコアで測る。映像は送信されません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://punch.mct-official.com/">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#7c3aed">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👊</text></svg>">
+<style>
+:root{
+  --purple:#7c3aed; --purple-dark:#5b21b6; --purple-soft:#ede9fe;
+  --ink:#171321; --muted:#5c5570; --line:#e3def2; --bg:#ffffff;
+  --stage:#14101f; --ok:#0e9f6e; --warn:#d97706; --bad:#dc2626;
+  --radius:18px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  background:var(--bg); color:var(--ink);
+  min-height:100dvh; display:flex; flex-direction:column;
+}
+header{
+  display:flex; align-items:center; gap:10px;
+  padding:10px 16px; border-bottom:1px solid var(--line);
+}
+header .logo{font-size:22px; line-height:1}
+header h1{font-size:17px; margin:0; letter-spacing:.02em; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+header h1 small{display:block; font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.08em}
+.toggle{
+  border:1.5px solid var(--line); background:#fff; color:var(--muted);
+  border-radius:999px; padding:6px 12px; font-size:12.5px; font-weight:700; cursor:pointer;
+}
+.toggle[aria-pressed="true"]{background:var(--purple); border-color:var(--purple); color:#fff}
+main{flex:1; display:flex; flex-direction:column; width:100%; max-width:1120px; margin:0 auto; padding:12px; gap:10px}
+#stageWrap{flex:1; display:flex; min-height:0}
+#stage{
+  position:relative; flex:1; min-height:420px; border-radius:var(--radius);
+  background:var(--stage); overflow:hidden; isolation:isolate;
+  box-shadow:0 10px 34px rgba(23,19,33,.22);
+}
+#shake{position:absolute; inset:0}
+video#cam{
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  transform:scaleX(-1); background:var(--stage);
+}
+canvas#overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+#flash{position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none}
+.hud{position:absolute; z-index:5; display:flex; gap:8px; align-items:center}
+#hudTop{top:12px; left:12px; right:12px; justify-content:space-between}
+.pill{
+  background:rgba(20,16,31,.72); color:#fff; border:1px solid rgba(255,255,255,.22);
+  border-radius:999px; padding:7px 13px; font-size:13px; font-weight:700;
+  backdrop-filter:blur(6px); display:inline-flex; align-items:center; gap:7px;
+}
+.pill .dot{width:9px;height:9px;border-radius:50%;background:#9ca3af;flex:none}
+.pill[data-state="fist"] .dot{background:#34d399}
+.pill[data-state="open"] .dot{background:#fbbf24}
+.pill[data-state="none"] .dot{background:#f87171}
+#bestPill b{color:#c4b5fd; font-variant-numeric:tabular-nums}
+#guide{
+  position:absolute; z-index:5; left:50%; transform:translateX(-50%); bottom:16px;
+  width:max-content; max-width:92%;
+  background:rgba(20,16,31,.72); color:#fff; border:1px solid rgba(255,255,255,.22);
+  border-radius:14px; padding:10px 16px; font-size:15px; font-weight:700; text-align:center;
+  backdrop-filter:blur(6px);
+}
+#bigMsg{
+  position:absolute; z-index:6; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:min(26vw,150px); font-weight:900; color:#fff; letter-spacing:.02em;
+  text-shadow:0 6px 40px rgba(124,58,237,.85), 0 2px 0 rgba(0,0,0,.35);
+  pointer-events:none; opacity:0;
+}
+#bigMsg.pop{animation:pop .55s cubic-bezier(.2,1.6,.35,1) both}
+@keyframes pop{0%{opacity:0; transform:scale(.55)}35%{opacity:1}100%{opacity:1; transform:scale(1)}}
+.panel{
+  position:absolute; z-index:8; inset:0; display:flex; align-items:center; justify-content:center;
+  padding:16px; overflow-y:auto;
+}
+.card{
+  background:#fff; border-radius:var(--radius); max-width:560px; width:100%;
+  padding:24px 24px 20px; box-shadow:0 18px 50px rgba(0,0,0,.35); margin:auto;
+}
+.card h2{margin:0 0 6px; font-size:24px; line-height:1.3}
+.card h2 .accent{color:var(--purple)}
+.card p.lead{margin:0 0 16px; color:var(--muted); font-size:14px; line-height:1.65}
+.steps{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:0 0 16px; padding:0; list-style:none}
+.steps li{background:var(--purple-soft); border-radius:14px; padding:12px 10px; text-align:center}
+.steps .n{
+  display:inline-flex; width:26px; height:26px; border-radius:50%; background:var(--purple); color:#fff;
+  align-items:center; justify-content:center; font-weight:900; font-size:14px; margin-bottom:6px;
+}
+.steps b{display:block; font-size:13.5px; line-height:1.45}
+.steps span{display:block; font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.5}
+.privacyNote{
+  display:flex; gap:10px; background:#f0fdf7; border:1px solid #bbf0d4; color:#065f46;
+  border-radius:14px; padding:12px 14px; font-size:13px; line-height:1.65; margin-bottom:16px;
+}
+.privacyNote .ic{font-size:18px; line-height:1.4}
+.btnRow{display:flex; gap:10px; flex-wrap:wrap}
+button.primary{
+  flex:1; min-width:180px; border:0; border-radius:14px; cursor:pointer;
+  background:var(--purple); color:#fff; font-size:17px; font-weight:900; padding:15px 18px;
+  box-shadow:0 8px 22px rgba(124,58,237,.4); transition:transform .08s, background .15s;
+}
+button.primary:hover{background:var(--purple-dark)}
+button.primary:active{transform:scale(.98)}
+button.primary:disabled{opacity:.55; cursor:wait}
+button.ghost{
+  border:1.5px solid var(--line); background:#fff; color:var(--ink); border-radius:14px;
+  font-size:14.5px; font-weight:700; padding:14px 16px; cursor:pointer;
+}
+button.ghost:active{transform:scale(.98)}
+.card .fine{margin:14px 0 0; font-size:12px; color:var(--muted); line-height:1.7}
+.linkBtn{background:none;border:0;padding:0;color:var(--purple);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+#resultCard{text-align:center}
+#resultCard .label{font-size:12px; font-weight:800; letter-spacing:.22em; color:var(--muted)}
+#scoreNum{font-size:96px; font-weight:900; line-height:1.05; color:var(--purple); font-variant-numeric:tabular-nums}
+#scoreNum small{font-size:26px; color:var(--muted); font-weight:800}
+#rankLine{font-size:19px; font-weight:900; margin-bottom:14px}
+#rankLine .rank{color:var(--purple); font-size:26px}
+.metrics{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px}
+.metrics div{background:var(--purple-soft); border-radius:14px; padding:10px 6px}
+.metrics b{display:block; font-size:19px; font-variant-numeric:tabular-nums}
+.metrics span{font-size:11px; color:var(--muted); font-weight:700}
+#historyRow{display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin:0 0 14px; min-height:26px}
+.chip{background:#f4f1fd; border:1px solid var(--line); border-radius:999px; padding:3px 11px; font-size:12.5px; font-weight:800; font-variant-numeric:tabular-nums}
+.chip.best{background:var(--purple); color:#fff; border-color:var(--purple)}
+#errorCard h2{color:var(--bad)}
+#loadingCard{text-align:center}
+.spinner{
+  width:46px;height:46px;border-radius:50%;margin:8px auto 14px;
+  border:5px solid var(--purple-soft); border-top-color:var(--purple);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+footer{
+  display:flex; gap:14px; align-items:center; justify-content:center; flex-wrap:wrap;
+  padding:4px 12px 14px; font-size:12.5px; color:var(--muted);
+}
+dialog#terms{
+  border:0; border-radius:var(--radius); padding:0; max-width:min(680px,94vw); width:100%;
+  max-height:88dvh; box-shadow:0 24px 70px rgba(0,0,0,.4);
+}
+dialog#terms::backdrop{background:rgba(20,16,31,.55)}
+.termsBody{padding:26px 28px; overflow-y:auto; max-height:88dvh; font-size:14px; line-height:1.85}
+.termsBody h2{font-size:21px; margin:0 0 4px}
+.termsBody h3{font-size:16px; margin:24px 0 6px; color:var(--purple-dark)}
+.termsBody h4{font-size:14px; margin:16px 0 4px}
+.termsBody p,.termsBody li{color:#2c2740}
+.termsBody ul{padding-left:1.3em; margin:6px 0}
+.termsBody .meta{color:var(--muted); font-size:12.5px}
+.termsClose{position:sticky; top:0; float:right}
+[hidden]{display:none !important}
+@media (max-width:640px){
+  header{padding:8px 10px; gap:6px}
+  header h1{font-size:14.5px}
+  header h1 small{display:none}
+  .toggle{padding:5px 10px; font-size:12px}
+  main{padding:8px}
+  #stage{min-height:0}
+  .card{padding:18px 16px 14px}
+  .card h2{font-size:21px}
+  .card p.lead{font-size:13px; margin-bottom:12px}
+  .steps{margin-bottom:12px}
+  .steps li{padding:9px 7px}
+  .steps b{font-size:12.5px}
+  .privacyNote{font-size:12.5px; padding:10px 12px; margin-bottom:12px}
+  button.primary{padding:13px 16px; font-size:16px}
+  #scoreNum{font-size:76px}
+  #guide{font-size:13.5px; bottom:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo" aria-hidden="true">👊</span>
+  <h1>Webパンチングマシーン<small>PUNCH.MCT-OFFICIAL.COM</small></h1>
+  <button class="toggle" id="soundToggle" aria-pressed="true" title="打撃音のオン/オフ">音</button>
+  <button class="toggle" id="shakeToggle" aria-pressed="true" title="画面の揺れのオン/オフ">揺れ</button>
+  <button class="toggle" id="termsBtnTop" aria-pressed="false">規約</button>
+</header>
+
+<main>
+  <div id="stageWrap">
+    <section id="stage" aria-label="パンチ計測画面">
+      <div id="shake">
+        <video id="cam" playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+        <div id="flash"></div>
+      </div>
+
+      <div class="hud" id="hudTop" hidden>
+        <span class="pill" id="handPill" data-state="none"><span class="dot"></span><span id="handPillText">手を探しています</span></span>
+        <span class="pill" id="bestPill" hidden>ベスト <b id="bestNum">-</b></span>
+      </div>
+      <div id="guide" hidden></div>
+      <div id="bigMsg" aria-live="polite"></div>
+
+      <!-- 開始前 -->
+      <div class="panel" id="startPanel">
+        <div class="card">
+          <h2>内カメで拳を測る、<br><span class="accent">Webパンチングマシーン</span></h2>
+          <p class="lead">スマホの内カメラが拳をリアルタイム追跡し、カメラへ向かうパンチの接近速度から <b>0〜999の相対スコア</b> を出します。実測の力（kg）ではありません。</p>
+          <ol class="steps">
+            <li><span class="n">1</span><b>スマホを固定</b><span>台に置く・立てかける。手持ちだと測れません</span></li>
+            <li><span class="n">2</span><b>拳を構える</b><span>画面に拳を映して静止すると自動でREADY</span></li>
+            <li><span class="n">3</span><b>GOで1発</b><span>カメラに向かって打ち、画面の手前で止める</span></li>
+          </ol>
+          <div class="privacyNote">
+            <span class="ic" aria-hidden="true">🔒</span>
+            <div><b>映像は送信されません。</b>カメラ映像と拳の座標はこの端末の中だけで処理され、サーバーへ送られたり保存されたりしません。解析タグ・Cookieもありません。詳しくは<button class="linkBtn" data-open-terms>プライバシーと規約</button>へ。</div>
+          </div>
+          <div class="btnRow">
+            <button class="primary" id="startBtn">カメラを起動して測る</button>
+            <button class="ghost" id="demoBtn">カメラなしデモ</button>
+          </div>
+          <p class="fine">明るい場所で、拳全体が画面に収まる距離（40〜70cm目安）からどうぞ。画面は実際に殴らないでください。未成年の方は保護者の同意のもとでご利用ください。</p>
+        </div>
+      </div>
+
+      <!-- 読み込み -->
+      <div class="panel" id="loadingPanel" hidden>
+        <div class="card" id="loadingCard">
+          <div class="spinner" aria-hidden="true"></div>
+          <h2 id="loadingTitle">準備中…</h2>
+          <p class="lead" id="loadingText">手の追跡モデルを読み込んでいます。</p>
+        </div>
+      </div>
+
+      <!-- エラー -->
+      <div class="panel" id="errorPanel" hidden>
+        <div class="card" id="errorCard">
+          <h2 id="errorTitle">エラー</h2>
+          <p class="lead" id="errorText"></p>
+          <div class="btnRow">
+            <button class="primary" id="retryBtn">もう一度試す</button>
+            <button class="ghost" id="errorDemoBtn">デモで見る</button>
+            <button class="ghost" id="errorBackBtn">最初に戻る</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 結果 -->
+      <div class="panel" id="resultPanel" hidden>
+        <div class="card" id="resultCard">
+          <div class="label" id="resultLabel">SCORE</div>
+          <div id="scoreNum">0<small> 点</small></div>
+          <div id="rankLine"></div>
+          <div class="metrics">
+            <div><b id="mRate">-</b><span>ピーク接近率 /秒</span></div>
+            <div><b id="mReaction">-</b><span>反応時間</span></div>
+            <div><b id="mRatio">-</b><span>接近倍率</span></div>
+          </div>
+          <div id="historyRow" aria-label="直近の記録"></div>
+          <div class="btnRow">
+            <button class="primary" id="againBtn">もう1回</button>
+            <button class="ghost" id="quitBtn">終了</button>
+          </div>
+          <p class="fine" id="resultNote">スコアは相対指数です。同じ構え・同じ距離で比べると安定します。</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <span>Webパンチングマシーン by Mifron</span>
+  <button class="linkBtn" data-open-terms>プライバシー・利用規約</button>
+  <button class="linkBtn" id="clearHistoryBtn">記録を削除</button>
+  <span>手の追跡: MediaPipe (Apache-2.0)</span>
+</footer>
+
+<dialog id="terms" aria-label="プライバシーと利用規約">
+  <div class="termsBody">
+    <button class="ghost termsClose" id="termsCloseBtn">閉じる</button>
+    <h2>プライバシーと利用規約</h2>
+    <p class="meta">Webパンチングマシーン（punch.mct-official.com）／運営: Mifron（たつどら）／制定: 2026年12月20日</p>
+
+    <h3>プライバシーについて</h3>
+    <h4>カメラ映像と拳の座標は送信されません</h4>
+    <p>本サービスは、ブラウザのカメラ機能（getUserMedia）で取得した映像を、あなたの端末の中だけで処理します。手の追跡は端末内のプログラム（MediaPipe Hand Landmarker）が行い、<b>カメラ映像・拳の座標・スコアが運営者や第三者のサーバーへ送信されることはありません</b>。録画・録音も行いません。カメラは、あなたが開始ボタンを押したときだけ起動し、終了時・タブを離れたときに停止します。</p>
+    <h4>解析タグ・Cookie・外部接続はありません</h4>
+    <p>アクセス解析タグ、広告タグ、Cookieは使用していません。手の追跡モデルやプログラム一式もこのサイト（同一オリジン）から配信しており、外部CDN等へ接続しません。</p>
+    <h4>スコア履歴は端末内にのみ保存されます</h4>
+    <p>ベストスコアと直近の記録は、ブラウザの localStorage にあなたの端末内でのみ保存されます。運営者が閲覧することはできません。画面下部の「記録を削除」ボタン、またはブラウザのサイトデータ削除でいつでも消せます。</p>
+    <h4>ホスティング事業者のアクセスログ</h4>
+    <p>本サイトは Cloudflare のホスティングで配信されています。ページやモデルファイルの取得に伴い、Cloudflare の通常のアクセスログ（IPアドレス、アクセス日時、ブラウザ情報等）が同社の仕組み上残る場合があります。これは一般的なWebサイトと同様のもので、カメラ映像やスコアは含まれません。</p>
+
+    <h3>利用規約</h3>
+    <h4>スコアの性質</h4>
+    <p>表示されるスコアは、カメラへの拳の接近速度などから算出した<b>相対的な指数</b>です。実測のパンチ力（kg・ニュートン等）ではなく、競技の判定、医療・健康の判断、能力の証明などには使えません。距離・照明・端末・構えによって値は変わります。</p>
+    <h4>安全に使うために</h4>
+    <ul>
+      <li>スマホは台や壁などに固定して使ってください。手で持ったまま打つと測れないうえ、落下の危険があります。</li>
+      <li><b>画面を実際に殴らないでください。</b>拳は画面の手前で止める前提の計測です。</li>
+      <li>周囲に人や物がないか、映り込みに問題がないか確認してから使ってください。映り込んだ映像が送信されることはありませんが、周囲の安全はご自身で確保してください。</li>
+      <li>肩や腕に痛みがある場合は無理をしないでください。</li>
+    </ul>
+    <h4>未成年の利用</h4>
+    <p>未成年の方は、保護者の同意のもとでご利用ください。</p>
+    <h4>禁止事項</h4>
+    <ul>
+      <li>本サービスや配信ファイルを、法令に違反する目的で利用すること</li>
+      <li>サーバーやネットワークに過度な負荷をかける行為、不正アクセスの試み</li>
+      <li>他人の権利を侵害する形での利用</li>
+    </ul>
+    <h4>免責</h4>
+    <p>本サービスは現状有姿で提供され、計測結果の正確性や、すべての端末・ブラウザでの動作を保証するものではありません。本サービスの利用により生じた怪我、端末の破損、その他の損害について、運営者は故意または重過失による場合を除き責任を負いません。</p>
+    <h4>サービスの変更・停止</h4>
+    <p>運営者は、予告なく本サービスの内容を変更し、または提供を停止することがあります。本規約を変更した場合は、本ページへの掲載をもって効力を生じます。</p>
+    <h4>準拠法・問い合わせ</h4>
+    <p>本規約は日本法に準拠します。お問い合わせは <a href="mailto:mifron@mct-official.com">mifron@mct-official.com</a> までどうぞ。</p>
+
+    <h3>クレジット・ライセンス</h3>
+    <p>手の追跡には Google LLC の MediaPipe Hand Landmarker（@mediapipe/tasks-vision 0.10.14 および hand_landmarker モデル）を使用しています。MediaPipe は Apache License 2.0 のもとで提供されています。ライセンス全文は <a href="./LICENSE-MediaPipe.txt">LICENSE-MediaPipe.txt</a> をご覧ください。</p>
+    <p class="meta">Copyright © Mifron. MediaPipe Copyright Google LLC.</p>
+  </div>
+</dialog>
+
+<script type="module">
+import { FilesetResolver, HandLandmarker } from "./vision_bundle.mjs";
+
+/* ============ DOM ============ */
+const $ = (id) => document.getElementById(id);
+const stage = $("stage"), shakeEl = $("shake"), video = $("cam"), canvas = $("overlay");
+const ctx = canvas.getContext("2d");
+const hudTop = $("hudTop"), handPill = $("handPill"), handPillText = $("handPillText");
+const bestPill = $("bestPill"), bestNum = $("bestNum"), guide = $("guide"), bigMsg = $("bigMsg");
+const panels = { start: $("startPanel"), loading: $("loadingPanel"), error: $("errorPanel"), result: $("resultPanel") };
+
+/* ============ 設定（スコア較正） ============ */
+const CFG = {
+  fistThreshold: 1.0,        // 指尖-掌中心距離 / スパン がこれ未満で拳
+  calibStableMs: 700,        // 静止判定の継続時間
+  calibSpanMin: 0.045, calibSpanMax: 0.42,
+  countdownStepMs: 650,
+  goTimeoutMs: 4000,         // GO後に打ち始めないと時間切れ
+  punchStartRate: 1.05,      // 接近率(/秒)がこれを超えたら打ち始め
+  foulRate: 1.35,            // カウントダウン中にこれを超えたらフライング
+  windowMs: 600,             // 計測窓
+  validPeakRate: 1.4, validRatio: 1.22, validFistRatio: 0.55,
+  scoreRateCoef: 0.21, scoreSpeedCoef: 0.088, // 999*tanh(...) プロトタイプのデモ601点/実機700点の感触に合わせた較正
+};
+const RANKS = [[850,"S","規格外の一撃"],[700,"A","かなり強い"],[550,"B","いいパンチ"],[400,"C","まずまず"],[250,"D","まだ伸びる"],[0,"E","構えから見直そう"]];
+
+/* ============ 状態 ============ */
+let state = "idle"; // idle|loading|calib|countdown|go|punch|result|error
+let mode = null;    // "camera" | "demo"
+let stream = null, landmarker = null, landmarkerLoading = null;
+let rafId = 0, lastVideoTime = -1, lastFrameT = 0;
+let samples = [];   // {t, lnSpan, cx, cy, span, fist}
+let rateEMA = 0, speedEMA = 0, lastSampleT = 0;
+let calib = null;   // {span, cx, cy}
+let stableSince = 0, stableRef = null;
+let countdownTimers = [], goAt = 0, punch = null, demo = null;
+let trail = [], particles = [], trauma = 0, fistPulse = 0;
+let soundOn = true, shakeOn = true, audioCtx = null;
+let currentHand = null; // {lm, fist, span, cx, cy} 描画用
+
+/* ============ 履歴 (localStorage・端末内のみ) ============ */
+const HIST_KEY = "punch-history-v1";
+function loadHistory(){ try { return JSON.parse(localStorage.getItem(HIST_KEY)) || []; } catch { return []; } }
+function saveHistory(h){ try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0,20))); } catch {} }
+function bestScore(){ const h = loadHistory(); return h.length ? Math.max(...h.map(x=>x.score)) : null; }
+function refreshBest(){
+  const b = bestScore();
+  bestPill.hidden = b === null;
+  if (b !== null) bestNum.textContent = b;
+}
+$("clearHistoryBtn").addEventListener("click", () => {
+  try { localStorage.removeItem(HIST_KEY); } catch {}
+  refreshBest(); renderHistory();
+  $("clearHistoryBtn").textContent = "記録を削除しました";
+  setTimeout(()=> $("clearHistoryBtn").textContent = "記録を削除", 1800);
+});
+
+/* ============ UI ヘルパー ============ */
+function showPanel(name){
+  for (const [k, el] of Object.entries(panels)) el.hidden = k !== name;
+  const playing = name === null;
+  hudTop.hidden = !playing;
+  guide.hidden = !playing;
+}
+function setGuide(text){ guide.textContent = text; }
+function setHandPill(kind, text){ handPill.dataset.state = kind; handPillText.textContent = text; }
+function bigMessage(text){
+  bigMsg.textContent = text;
+  bigMsg.classList.remove("pop"); void bigMsg.offsetWidth; bigMsg.classList.add("pop");
+}
+function clearBigMessage(){ bigMsg.textContent = ""; bigMsg.classList.remove("pop"); bigMsg.style.opacity = 0; }
+function showError(title, text){
+  state = "error";
+  $("errorTitle").textContent = title;
+  $("errorText").textContent = text;
+  showPanel("error");
+}
+
+/* ============ 音（WebAudio合成・外部音源なし） ============ */
+function ensureAudio(){
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(()=>{});
+}
+function playImpact(strength){ // strength 0..1
+  if (!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.25 + 0.65 * strength, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+  gain.connect(audioCtx.destination);
+  const osc = audioCtx.createOscillator();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(150 + 60 * strength, t);
+  osc.frequency.exponentialRampToValueAtTime(38, t + 0.32);
+  osc.connect(gain); osc.start(t); osc.stop(t + 0.4);
+  const len = Math.floor(audioCtx.sampleRate * 0.12);
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const noise = audioCtx.createBufferSource(); noise.buffer = buf;
+  const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900 + 1600 * strength;
+  const ng = audioCtx.createGain(); ng.gain.value = 0.5;
+  noise.connect(lp); lp.connect(ng); ng.connect(gain); noise.start(t);
+}
+function playBeep(freq, dur = 0.09){
+  if (!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = "square"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+$("soundToggle").addEventListener("click", (e) => {
+  soundOn = !soundOn; e.currentTarget.setAttribute("aria-pressed", String(soundOn));
+  if (soundOn) ensureAudio();
+});
+$("shakeToggle").addEventListener("click", (e) => {
+  shakeOn = !shakeOn; e.currentTarget.setAttribute("aria-pressed", String(shakeOn));
+});
+
+/* ============ 規約モーダル ============ */
+const termsDlg = $("terms");
+document.querySelectorAll("[data-open-terms]").forEach(b =>
+  b.addEventListener("click", () => { if (!termsDlg.open) termsDlg.showModal(); }));
+$("termsBtnTop").addEventListener("click", () => { if (!termsDlg.open) termsDlg.showModal(); });
+$("termsCloseBtn").addEventListener("click", () => termsDlg.close());
+termsDlg.addEventListener("click", (e) => { if (e.target === termsDlg) termsDlg.close(); });
+
+/* ============ 拳の幾何 ============ */
+const CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function analyzeHand(lm, aspect){
+  // aspect = 映像の幅/高さ。x座標をaspect倍して等方化する
+  const P = lm.map(p => ({ x: p.x * aspect, y: p.y }));
+  const dist = (a, b) => Math.hypot(P[a].x - P[b].x, P[a].y - P[b].y);
+  const span = dist(5, 17); // index_MCP–pinky_MCP: 骨格の剛体スパン ∝ 1/Z
+  const palmIdx = [0, 5, 9, 13, 17];
+  const palm = palmIdx.reduce((s, i) => ({ x: s.x + P[i].x / 5, y: s.y + P[i].y / 5 }), { x: 0, y: 0 });
+  const tipDist = [8, 12, 16, 20].reduce((s, i) => s + Math.hypot(P[i].x - palm.x, P[i].y - palm.y), 0) / 4;
+  const curl = span > 0 ? tipDist / span : 99;
+  const cx = (lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 4;
+  const cy = (lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 4;
+  return { span, curl, fist: curl < CFG.fistThreshold, cx, cy };
+}
+
+/* ============ 計測ステートマシン ============ */
+function resetMeasurement(){
+  samples = []; rateEMA = 0; speedEMA = 0; lastSampleT = 0;
+  calib = null; stableSince = 0; stableRef = null; punch = null; trail = [];
+  countdownTimers.forEach(clearTimeout); countdownTimers = [];
+  clearBigMessage();
+}
+function pushSample(t, hand){
+  const s = { t, lnSpan: Math.log(Math.max(hand.span, 1e-4)), cx: hand.cx, cy: hand.cy, span: hand.span, fist: hand.fist };
+  samples.push(s);
+  while (samples.length && t - samples[0].t > 1200) samples.shift();
+  // 約80ms前のサンプルとの差分で接近率・重心速度（実時間微分）
+  let ref = null;
+  for (let i = samples.length - 1; i >= 0; i--) { if (t - samples[i].t >= 70) { ref = samples[i]; break; } }
+  if (ref && lastSampleT) {
+    const dt = (t - ref.t) / 1000;
+    const rate = (s.lnSpan - ref.lnSpan) / dt;
+    const aspect = currentAspect();
+    const speed = Math.hypot((s.cx - ref.cx) * aspect, s.cy - ref.cy) / Math.max(s.span, 1e-4) / dt;
+    const alpha = 1 - Math.exp(-((t - lastSampleT) / 1000) / 0.05);
+    rateEMA += (rate - rateEMA) * alpha;
+    speedEMA += (speed - speedEMA) * alpha;
+  }
+  lastSampleT = t;
+}
+function decayRates(t){
+  // 検出落ち: 直前値をホールドしつつ減衰（欠損で0点にしない）
+  if (lastSampleT) {
+    const k = Math.exp(-((t - lastSampleT) / 1000) / 0.12);
+    rateEMA *= k; speedEMA *= k; lastSampleT = t;
+  }
+}
+function currentAspect(){
+  if (mode === "camera" && video.videoWidth) return video.videoWidth / video.videoHeight;
+  const r = stage.getBoundingClientRect();
+  return r.width / Math.max(r.height, 1);
+}
+
+function processFrame(t, lm){
+  // lm: 21点 or null
+  if (lm) {
+    const hand = analyzeHand(lm, currentAspect());
+    currentHand = { lm, ...hand };
+    pushSample(t, hand);
+    trail.push({ x: hand.cx, y: hand.cy, t });
+    while (trail.length && t - trail[0].t > 320) trail.shift();
+    if (hand.fist) setHandPill("fist", "拳を検出中");
+    else setHandPill("open", "手を開いています");
+  } else {
+    currentHand = null;
+    decayRates(t);
+    setHandPill("none", "手を探しています");
+  }
+  const hand = currentHand;
+
+  if (state === "calib") {
+    if (!hand) { setGuide("拳を画面に映してください"); stableSince = 0; return; }
+    if (!hand.fist) { setGuide("手を握って拳にしてください"); stableSince = 0; return; }
+    if (hand.span < CFG.calibSpanMin) { setGuide("もう少しカメラに近づいてください"); stableSince = 0; return; }
+    if (hand.span > CFG.calibSpanMax) { setGuide("近すぎます。少し離れてください"); stableSince = 0; return; }
+    if (!stableRef || Math.abs(Math.log(hand.span / stableRef.span)) > 0.06 ||
+        Math.hypot(hand.cx - stableRef.cx, hand.cy - stableRef.cy) > 0.05) {
+      stableRef = { span: hand.span, cx: hand.cx, cy: hand.cy };
+      stableSince = t;
+      setGuide("そのまま静止…");
+      return;
+    }
+    const held = t - stableSince;
+    setGuide(held > 250 ? "READY…" : "そのまま静止…");
+    if (held >= CFG.calibStableMs) {
+      calib = { span: stableRef.span, cx: stableRef.cx, cy: stableRef.cy };
+      startCountdown(t);
+    }
+    return;
+  }
+
+  if (state === "countdown") {
+    if (hand && hand.fist && rateEMA > CFG.foulRate) finishInvalid("フライング", "GOの前に打ち始めました。合図を待ってから1発どうぞ。");
+    return;
+  }
+
+  if (state === "go") {
+    if (t - goAt > CFG.goTimeoutMs) {
+      finishInvalid("時間切れ", "GOのあと4秒以内に打ち始めてください。");
+      return;
+    }
+    if (hand && hand.fist && rateEMA > CFG.punchStartRate) {
+      state = "punch";
+      punch = {
+        startT: t, reactionMs: t - goAt,
+        peakRate: rateEMA, peakSpeed: speedEMA,
+        maxSpan: hand.span, fistFrames: 1, frames: 1,
+      };
+      setGuide("計測中…");
+    }
+    return;
+  }
+
+  if (state === "punch") {
+    punch.frames++;
+    if (hand) {
+      if (hand.fist) punch.fistFrames++;
+      punch.maxSpan = Math.max(punch.maxSpan, hand.span);
+    }
+    punch.peakRate = Math.max(punch.peakRate, rateEMA);
+    punch.peakSpeed = Math.max(punch.peakSpeed, speedEMA);
+    const elapsed = t - punch.startT;
+    const ratio = calib ? punch.maxSpan / calib.span : 1;
+    const settled = elapsed > 250 && rateEMA < 0.35 * punch.peakRate && ratio > 1.3;
+    if (elapsed >= CFG.windowMs || settled) finishPunch(ratio);
+    return;
+  }
+}
+
+function startCountdown(t){
+  state = "countdown";
+  setGuide("構えたまま待って…");
+  const steps = ["3", "2", "1"];
+  steps.forEach((s, i) => {
+    countdownTimers.push(setTimeout(() => { bigMessage(s); playBeep(440); }, i * CFG.countdownStepMs));
+  });
+  countdownTimers.push(setTimeout(() => {
+    state = "go"; goAt = performance.now();
+    bigMessage("GO!"); playBeep(880, 0.16);
+    setGuide("カメラに向かって1発！画面の手前で止める");
+    setTimeout(clearBigMessage, 600);
+  }, steps.length * CFG.countdownStepMs));
+}
+
+function finishPunch(ratio){
+  const fistRatio = punch.frames ? punch.fistFrames / punch.frames : 0;
+  if (punch.peakRate < CFG.validPeakRate || ratio < CFG.validRatio) {
+    finishInvalid("接近不足", "カメラへの接近が足りませんでした。構えた位置から、カメラに向かってまっすぐ打ち込んでください。");
+    return;
+  }
+  if (fistRatio < CFG.validFistRatio) {
+    finishInvalid("手が開いていました", "拳を握ったまま打ち込んでください。");
+    return;
+  }
+  const raw = CFG.scoreRateCoef * punch.peakRate + CFG.scoreSpeedCoef * punch.peakSpeed;
+  const score = Math.round(999 * Math.tanh(raw));
+  const [, rank, rankText] = RANKS.find(([min]) => score >= min);
+  impactEffects(score / 999);
+  state = "result";
+  const isDemo = mode === "demo";
+  if (!isDemo) {
+    const h = loadHistory();
+    h.unshift({ score, rank, rate: +punch.peakRate.toFixed(2), reaction: Math.round(punch.reactionMs), at: Date.now() });
+    saveHistory(h); refreshBest();
+  }
+  showResult({
+    label: isDemo ? "DEMO SCORE" : "SCORE", score, rank, rankText,
+    rate: punch.peakRate, reaction: punch.reactionMs, ratio,
+    note: isDemo ? "デモの合成パンチです。記録には残りません。" : "スコアは相対指数です。同じ構え・同じ距離で比べると安定します。",
+  });
+}
+function finishInvalid(title, text){
+  countdownTimers.forEach(clearTimeout); countdownTimers = [];
+  clearBigMessage();
+  state = "result";
+  showResult({ label: "無効打", invalidTitle: title, note: text });
+}
+function showResult(r){
+  showPanel("result");
+  $("resultLabel").textContent = r.label;
+  $("resultNote").textContent = r.note;
+  const scoreEl = $("scoreNum");
+  if (r.invalidTitle) {
+    scoreEl.innerHTML = "—";
+    $("rankLine").textContent = r.invalidTitle;
+    $("mRate").textContent = "-"; $("mReaction").textContent = "-"; $("mRatio").textContent = "-";
+  } else {
+    $("rankLine").innerHTML = `ランク <span class="rank">${r.rank}</span>　${r.rankText}`;
+    $("mRate").textContent = r.rate.toFixed(2);
+    $("mReaction").textContent = Math.round(r.reaction) + "ms";
+    $("mRatio").textContent = "×" + r.ratio.toFixed(2);
+    // スコアのカウントアップ（overshoot気味に）
+    const t0 = performance.now(), dur = 750;
+    const tick = (now) => {
+      const k = Math.min(1, (now - t0) / dur);
+      const eased = 1 - Math.pow(1 - k, 3);
+      scoreEl.innerHTML = Math.round(r.score * eased) + "<small> 点</small>";
+      if (k < 1 && state === "result") requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  renderHistory();
+}
+function renderHistory(){
+  const row = $("historyRow");
+  const h = loadHistory().slice(0, 5);
+  const best = bestScore();
+  row.innerHTML = h.length
+    ? h.map(x => `<span class="chip${x.score === best ? " best" : ""}">${x.score}</span>`).join("")
+    : "";
+}
+
+/* ============ 描画 ============ */
+function fitCanvas(){
+  const r = stage.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(r.width * dpr);
+  canvas.height = Math.round(r.height * dpr);
+  return { w: r.width, h: r.height, dpr };
+}
+window.addEventListener("resize", fitCanvas);
+
+// 正規化座標(鏡像) -> ステージ座標。映像はobject-fit:cover相当で写像
+function mapPoint(x, y, w, h){
+  let vw = w, vh = h;
+  if (mode === "camera" && video.videoWidth) { vw = video.videoWidth; vh = video.videoHeight; }
+  const scale = Math.max(w / vw, h / vh);
+  const dw = vw * scale, dh = vh * scale;
+  return { x: (1 - x) * dw - (dw - w) / 2, y: y * dh - (dh - h) / 2, scale };
+}
+function drawScene(t){
+  const { w, h, dpr } = fitCanvas();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (mode === "demo") {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#241b3d"); g.addColorStop(1, "#14101f");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    ctx.font = "700 13px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("デモモード（合成拳）", w / 2, h - 18);
+  }
+  // 軌跡
+  if (trail.length > 1) {
+    ctx.beginPath();
+    trail.forEach((p, i) => {
+      const q = mapPoint(p.x, p.y, w, h);
+      i === 0 ? ctx.moveTo(q.x, q.y) : ctx.lineTo(q.x, q.y);
+    });
+    ctx.strokeStyle = "rgba(167,139,250,.75)";
+    ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.stroke();
+  }
+  const hand = currentHand;
+  if (hand) {
+    const pts = hand.lm.map(p => mapPoint(p.x, p.y, w, h));
+    // 骨格
+    ctx.strokeStyle = hand.fist ? "rgba(52,211,153,.95)" : "rgba(251,191,36,.95)";
+    ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath();
+    for (const [a, b] of CONNECTIONS) { ctx.moveTo(pts[a].x, pts[a].y); ctx.lineTo(pts[b].x, pts[b].y); }
+    ctx.stroke();
+    // 関節
+    ctx.fillStyle = "#fff";
+    for (const q of pts) { ctx.beginPath(); ctx.arc(q.x, q.y, 3.2, 0, Math.PI * 2); ctx.fill(); }
+    if (mode === "demo") { // 合成拳を肉付け
+      ctx.fillStyle = "rgba(244,194,160,.92)";
+      for (const i of [5, 9, 13, 17, 0]) {
+        const r = Math.max(12, hand.span * w * 0.26);
+        ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // 拳マーカー（脈動＋接近率で色変化）
+    const c = mapPoint(hand.cx, hand.cy, w, h);
+    fistPulse += 0.06;
+    const baseR = Math.max(26, hand.span * w * 0.62);
+    const r = baseR * (1 + 0.05 * Math.sin(fistPulse));
+    const heat = Math.min(1, Math.max(0, rateEMA / 4));
+    ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = hand.fist ? `rgba(${124 + Math.round(131 * heat)},58,237,.95)` : "rgba(251,191,36,.9)";
+    ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff"; ctx.fill();
+  }
+  // 粒子
+  particles = particles.filter(p => t - p.born < p.life);
+  for (const p of particles) {
+    const k = (t - p.born) / p.life;
+    p.x += p.vx; p.y += p.vy; p.vy += 0.25;
+    ctx.globalAlpha = 1 - k;
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - k * 0.6), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // シェイク（trauma^2）
+  if (trauma > 0.001) {
+    trauma *= 0.88;
+    const mag = shakeOn ? trauma * trauma * 26 : 0;
+    const dx = (Math.random() * 2 - 1) * mag, dy = (Math.random() * 2 - 1) * mag;
+    shakeEl.style.transform = `translate(${dx}px,${dy}px)`;
+  } else {
+    shakeEl.style.transform = "";
+  }
+}
+function impactEffects(strength){
+  trauma = Math.min(1, 0.35 + strength * 0.75);
+  const flash = $("flash");
+  flash.style.transition = "none"; flash.style.opacity = String(0.25 + strength * 0.5);
+  requestAnimationFrame(() => {
+    flash.style.transition = "opacity .45s"; flash.style.opacity = "0";
+  });
+  const r = stage.getBoundingClientRect();
+  const c = currentHand ? mapPoint(currentHand.cx, currentHand.cy, r.width, r.height)
+                        : { x: r.width / 2, y: r.height / 2 };
+  const colors = ["#7c3aed", "#a78bfa", "#f59e0b", "#ffffff", "#34d399"];
+  const n = Math.round(18 + strength * 34);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * (5 + strength * 7);
+    particles.push({
+      x: c.x, y: c.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2,
+      r: 2.5 + Math.random() * 4.5, born: performance.now(), life: 550 + Math.random() * 500,
+      color: colors[i % colors.length],
+    });
+  }
+  playImpact(strength);
+  if (navigator.vibrate) navigator.vibrate(Math.round(30 + strength * 90));
+}
+
+/* ============ MediaPipe / カメラ ============ */
+async function loadLandmarker(){
+  if (landmarker) return landmarker;
+  if (landmarkerLoading) return landmarkerLoading;
+  landmarkerLoading = (async () => {
+    const vision = await FilesetResolver.forVisionTasks("./wasm");
+    const opts = (delegate) => ({
+      baseOptions: { modelAssetPath: "./models/hand_landmarker.task", delegate },
+      runningMode: "VIDEO", numHands: 1,
+      minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+    });
+    try {
+      landmarker = await HandLandmarker.createFromOptions(vision, opts("GPU"));
+    } catch {
+      landmarker = await HandLandmarker.createFromOptions(vision, opts("CPU"));
+    }
+    return landmarker;
+  })();
+  try { return await landmarkerLoading; }
+  catch (e) { landmarkerLoading = null; throw e; }
+}
+function cameraErrorMessage(err){
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    return ["この環境ではカメラを使えません", "カメラはHTTPSのページでのみ使えます。https://punch.mct-official.com/ から開いてください。デモモードはそのまま使えます。"];
+  }
+  switch (err?.name) {
+    case "NotAllowedError":
+    case "SecurityError":
+      return ["カメラの許可が必要です", "ブラウザにカメラの使用を許可してください。アドレスバーのカメラアイコン、またはサイト設定から許可できます。許可しなくてもデモモードは使えます。"];
+    case "NotFoundError":
+    case "OverconstrainedError":
+      return ["カメラが見つかりません", "内カメラのあるスマホやPCで開いてください。デモモードはそのまま使えます。"];
+    case "NotReadableError":
+    case "AbortError":
+      return ["カメラを起動できませんでした", "ほかのアプリがカメラを使っている可能性があります。閉じてからもう一度お試しください。"];
+    default:
+      return ["カメラを起動できませんでした", "時間をおいてもう一度お試しください。デモモードはそのまま使えます。"];
+  }
+}
+async function startCamera(){
+  ensureAudio();
+  mode = "camera";
+  state = "loading";
+  $("loadingTitle").textContent = "準備中…";
+  $("loadingText").textContent = "手の追跡モデルを読み込んでいます（初回は約19MB）。映像は端末内処理のみです。";
+  showPanel("loading");
+  try {
+    await loadLandmarker();
+  } catch {
+    showError("モデルの読み込みに失敗しました", "通信環境を確認して、もう一度お試しください。モデルはこのサイトから配信され、外部へ映像が送られることはありません。");
+    return;
+  }
+  $("loadingText").textContent = "カメラを起動しています。許可ダイアログが出たら「許可」を選んでください。";
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
+    });
+  } catch (err) {
+    const [title, text] = cameraErrorMessage(err);
+    showError(title, text);
+    return;
+  }
+  video.srcObject = stream;
+  try { await video.play(); } catch {}
+  beginPlay();
+}
+function beginPlay(){
+  resetMeasurement();
+  refreshBest();
+  showPanel(null);
+  state = "calib";
+  setGuide(mode === "demo" ? "デモ: 拳を構えています…" : "拳を画面に映して静止してください");
+  lastVideoTime = -1; lastFrameT = 0;
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(loop);
+}
+function loop(t){
+  rafId = requestAnimationFrame(loop);
+  if (mode === "camera") {
+    if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+      lastVideoTime = video.currentTime;
+      let lm = null;
+      try {
+        const res = landmarker.detectForVideo(video, t);
+        lm = res.landmarks?.[0] ?? null;
+      } catch { lm = null; }
+      processFrame(t, lm);
+    } else if (t - lastFrameT > 120) {
+      decayRates(t); // フレームが来ない間も減衰だけ進める
+    }
+  } else if (mode === "demo") {
+    processFrame(t, demoLandmarks(t));
+  }
+  lastFrameT = t;
+  drawScene(t);
+}
+function stopAll(toStart = true){
+  cancelAnimationFrame(rafId);
+  countdownTimers.forEach(clearTimeout); countdownTimers = [];
+  if (stream) { stream.getTracks().forEach(tr => tr.stop()); stream = null; }
+  video.srcObject = null;
+  mode = null; demo = null; currentHand = null; trail = []; particles = [];
+  resetMeasurement();
+  state = "idle";
+  const { w, h } = fitCanvas();
+  ctx.clearRect(0, 0, w, h);
+  if (toStart) showPanel("start");
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && (mode === "camera" || mode === "demo")) stopAll(true);
+});
+window.addEventListener("pagehide", () => stopAll(false));
+
+/* ============ デモ（合成拳で全工程を再生） ============ */
+const FIST_TEMPLATE = [
+  [0, 1.15], [-0.42, 0.72], [-0.55, 0.42], [-0.50, 0.14], [-0.34, -0.02], // 手首・親指
+  [-0.50, 0], [-0.50, -0.30], [-0.46, -0.44], [-0.475, -0.16],            // 人差し指
+  [-0.17, 0], [-0.17, -0.32], [-0.16, -0.46], [-0.16, -0.17],             // 中指
+  [0.17, 0], [0.17, -0.30], [0.16, -0.44], [0.16, -0.16],                 // 薬指
+  [0.50, 0], [0.50, -0.26], [0.46, -0.38], [0.475, -0.14],                // 小指
+];
+function demoLandmarks(t){
+  if (!demo) demo = { goSeenT: 0, punchStartT: 0 };
+  let span = 0.17, cx = 0.5, cy = 0.54;
+  if (state === "calib" || state === "countdown") {
+    cx += Math.sin(t / 900) * 0.004;
+    cy += Math.cos(t / 1100) * 0.003;
+    span *= 1 + Math.sin(t / 700) * 0.01;
+  }
+  if (state === "go" && !demo.goSeenT) demo.goSeenT = t;
+  if (demo.goSeenT && !demo.punchStartT && t - demo.goSeenT > 360) demo.punchStartT = t;
+  if (demo.punchStartT) {
+    const u = (t - demo.punchStartT) / 1000;
+    const lnF = 0.78 / (1 + Math.exp(-(u - 0.16) / 0.055)); // ピーク接近率≈3.5/秒、接近倍率≈2.1
+    span *= Math.exp(lnF);
+    cx -= 0.03 * Math.min(1, u / 0.3);
+    cy -= 0.05 * Math.min(1, u / 0.3);
+  }
+  const aspect = currentAspect();
+  return FIST_TEMPLATE.map(([tx, ty]) => ({
+    x: cx + (tx * span) / aspect,
+    y: cy + ty * span,
+    z: 0,
+  }));
+}
+function startDemo(){
+  ensureAudio();
+  if (stream) { stream.getTracks().forEach(tr => tr.stop()); stream = null; video.srcObject = null; }
+  mode = "demo";
+  demo = { goSeenT: 0, punchStartT: 0 };
+  beginPlay();
+}
+
+/* ============ ボタン ============ */
+$("startBtn").addEventListener("click", startCamera);
+$("demoBtn").addEventListener("click", startDemo);
+$("retryBtn").addEventListener("click", startCamera);
+$("errorDemoBtn").addEventListener("click", startDemo);
+$("errorBackBtn").addEventListener("click", () => stopAll(true));
+$("againBtn").addEventListener("click", () => {
+  ensureAudio();
+  if (mode === "demo") startDemo();
+  else if (mode === "camera" && stream) beginPlay();
+  else startCamera();
+});
+$("quitBtn").addEventListener("click", () => stopAll(true));
+
+refreshBest();
+fitCanvas();
+</script>
+</body>
+</html>
