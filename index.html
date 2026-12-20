@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Webパンチングマシーン | 内カメで拳を測る</title>
-<meta name="description" content="スマホの内カメで拳をリアルタイム追跡し、カメラへ向かうパンチの接近速度から0〜999の相対スコアを測るWebゲーム。映像は端末内処理のみで送信されません。">
+<meta name="description" content="スマホの内カメで拳をリアルタイム追跡し、カメラへ向かうパンチの接近速度から0〜999の相対スコアを測るWebゲーム。映像は端末内処理のみで送信されません。ランキング参加は任意です。">
 <meta property="og:title" content="Webパンチングマシーン">
-<meta property="og:description" content="内カメで拳をリアルタイム追跡。GOの合図でカメラに向かって1発、相対スコアで測る。映像は送信されません。">
+<meta property="og:description" content="内カメで拳をリアルタイム追跡。GOの合図でカメラに向かって1発、相対スコアで測る。映像は送信されません。ランキング参加は任意。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://punch.mct-official.com/">
 <meta name="twitter:card" content="summary">
@@ -119,7 +119,7 @@ button.ghost{
 button.ghost:active{transform:scale(.98)}
 .card .fine{margin:14px 0 0; font-size:12px; color:var(--muted); line-height:1.7}
 .linkBtn{background:none;border:0;padding:0;color:var(--purple);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
-#resultCard{text-align:center}
+#resultCard{text-align:center; max-height:100%; overflow-y:auto}
 #resultCard .label{font-size:12px; font-weight:800; letter-spacing:.22em; color:var(--muted)}
 #scoreNum{font-size:96px; font-weight:900; line-height:1.05; color:var(--purple); font-variant-numeric:tabular-nums}
 #scoreNum small{font-size:26px; color:var(--muted); font-weight:800}
@@ -168,6 +168,34 @@ dialog#terms::backdrop{background:rgba(20,16,31,.55)}
 .termsBody ul{padding-left:1.3em; margin:6px 0}
 .termsBody .meta{color:var(--muted); font-size:12.5px}
 .termsClose{position:sticky; top:0; float:right}
+#registerBox{border:1.5px dashed #c4b5fd; background:#faf8ff; border-radius:16px; padding:14px 16px; margin:0 0 14px; text-align:left}
+#registerBox h3{margin:0 0 4px; font-size:15px}
+#registerBox p{margin:0 0 10px; font-size:12px; color:var(--muted); line-height:1.65}
+#nicknameInput{width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 13px; font-size:16px; font-weight:700; margin-bottom:10px; background:#fff; color:var(--ink)}
+#nicknameInput:focus{outline:2px solid var(--purple); border-color:var(--purple)}
+#turnstileBox{display:flex; justify-content:center; min-height:65px; margin-bottom:10px}
+#registerStatus{font-size:13px; font-weight:700; line-height:1.6; margin:0}
+#registerStatus.ok{color:var(--ok)} #registerStatus.ng{color:var(--bad)}
+dialog#ranking{border:0; border-radius:var(--radius); padding:0; max-width:min(560px,94vw); width:100%; max-height:88dvh; box-shadow:0 24px 70px rgba(0,0,0,.4)}
+dialog#ranking::backdrop{background:rgba(20,16,31,.55)}
+.rankingBody{padding:22px 22px 18px; overflow-y:auto; max-height:88dvh}
+.rankingBody h2{font-size:20px; margin:0 0 4px}
+.rankingBody .note{font-size:12px; color:var(--muted); line-height:1.7; margin:0 0 12px}
+.rankTabs{display:flex; gap:8px; margin-bottom:12px}
+.rankTabs button{flex:1; border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:8px; font-weight:800; font-size:13.5px; cursor:pointer; color:var(--muted)}
+.rankTabs button[aria-selected="true"]{background:var(--purple); border-color:var(--purple); color:#fff}
+#rankingList{list-style:none; margin:0; padding:0}
+#rankingList li{display:flex; align-items:center; gap:10px; padding:9px 8px; border-bottom:1px solid var(--line); font-size:14px}
+#rankingList .pos{width:34px; text-align:center; font-weight:900; color:var(--muted); font-variant-numeric:tabular-nums}
+#rankingList li:nth-child(1) .pos{color:#d97706; font-size:17px}
+#rankingList li:nth-child(2) .pos{color:#6b7280; font-size:16px}
+#rankingList li:nth-child(3) .pos{color:#b45309; font-size:15px}
+#rankingList .nm{flex:1; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#rankingList .rk{font-size:11px; font-weight:900; color:var(--purple); background:var(--purple-soft); border-radius:6px; padding:2px 7px}
+#rankingList .sc{font-weight:900; font-variant-numeric:tabular-nums}
+#rankingList .dt{font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums}
+#rankingList li.me{background:#faf8ff; border-radius:10px}
+.rankingEmpty{text-align:center; color:var(--muted); font-size:13.5px; padding:22px 0}
 [hidden]{display:none !important}
 @media (max-width:640px){
   header{padding:8px 10px; gap:6px}
@@ -226,11 +254,12 @@ dialog#terms::backdrop{background:rgba(20,16,31,.55)}
           </ol>
           <div class="privacyNote">
             <span class="ic" aria-hidden="true">🔒</span>
-            <div><b>映像は送信されません。</b>カメラ映像と拳の座標はこの端末の中だけで処理され、サーバーへ送られたり保存されたりしません。解析タグ・Cookieもありません。詳しくは<button class="linkBtn" data-open-terms>プライバシーと規約</button>へ。</div>
+            <div><b>映像は送信されません。</b>カメラ映像と拳の座標はこの端末の中だけで処理されます。ランキングに参加する場合のみ、ニックネームとスコア等を送信します（任意）。詳しくは<button class="linkBtn" data-open-terms>プライバシーと規約</button>へ。</div>
           </div>
           <div class="btnRow">
             <button class="primary" id="startBtn">カメラを起動して測る</button>
             <button class="ghost" id="demoBtn">カメラなしデモ</button>
+            <button class="ghost" data-open-ranking>🏆 ランキング</button>
           </div>
           <p class="fine">明るい場所で、拳全体が画面に収まる距離（40〜70cm目安）からどうぞ。画面は実際に殴らないでください。未成年の方は保護者の同意のもとでご利用ください。</p>
         </div>
@@ -273,8 +302,19 @@ dialog#terms::backdrop{background:rgba(20,16,31,.55)}
             <div class="historyHead"><b>直近5回の履歴</b><span id="historyBest"></span></div>
             <div id="historyChart" role="img" aria-label="スコア履歴"></div>
           </div>
+          <div id="registerBox" hidden>
+            <h3>🏆 ランキングに登録する（任意）</h3>
+            <p>ニックネームとスコア・計測数値・日時がサーバーへ送信され、ランキングに<b>公開表示</b>されます。カメラ映像と拳の座標は送信されません。登録しない場合は何も送信されません。</p>
+            <input id="nicknameInput" type="text" maxlength="12" placeholder="ニックネーム（1〜12文字）" autocomplete="nickname">
+            <div id="turnstileBox"></div>
+            <div class="btnRow">
+              <button class="primary" id="registerBtn">認証して登録</button>
+            </div>
+            <p id="registerStatus" role="status"></p>
+          </div>
           <div class="btnRow">
             <button class="primary" id="againBtn">もう1回</button>
+            <button class="ghost" data-open-ranking>🏆 ランキング</button>
             <button class="ghost" id="quitBtn">終了</button>
           </div>
           <p class="fine" id="resultNote">スコアは相対指数です。同じ構え・同じ距離で比べると安定します。</p>
@@ -286,6 +326,7 @@ dialog#terms::backdrop{background:rgba(20,16,31,.55)}
 
 <footer>
   <span>Webパンチングマシーン by Mifron</span>
+  <button class="linkBtn" data-open-ranking>ランキング</button>
   <button class="linkBtn" data-open-terms>プライバシー・利用規約</button>
   <button class="linkBtn" id="clearHistoryBtn">記録を削除</button>
   <span>手の追跡: MediaPipe (Apache-2.0)</span>
@@ -295,17 +336,26 @@ dialog#terms::backdrop{background:rgba(20,16,31,.55)}
   <div class="termsBody">
     <button class="ghost termsClose" id="termsCloseBtn">閉じる</button>
     <h2>プライバシーと利用規約</h2>
-    <p class="meta">Webパンチングマシーン（punch.mct-official.com）／運営: Mifron（たつどら）／制定: 2026年12月20日</p>
+    <p class="meta">Webパンチングマシーン（punch.mct-official.com）／運営: Mifron（たつどら）／制定: 2026年12月20日／改定: 2026年12月20日（ランキング機能の追加）</p>
 
     <h3>プライバシーについて</h3>
     <h4>カメラ映像と拳の座標は送信されません</h4>
-    <p>本サービスは、ブラウザのカメラ機能（getUserMedia）で取得した映像を、あなたの端末の中だけで処理します。手の追跡は端末内のプログラム（MediaPipe Hand Landmarker）が行い、<b>カメラ映像・拳の座標・スコアが運営者や第三者のサーバーへ送信されることはありません</b>。録画・録音も行いません。カメラは、あなたが開始ボタンを押したときだけ起動し、終了時・タブを離れたときに停止します。</p>
-    <h4>解析タグ・Cookie・外部接続はありません</h4>
-    <p>アクセス解析タグ、広告タグ、Cookieは使用していません。手の追跡モデルやプログラム一式もこのサイト（同一オリジン）から配信しており、外部CDN等へ接続しません。</p>
+    <p>本サービスは、ブラウザのカメラ機能（getUserMedia）で取得した映像を、あなたの端末の中だけで処理します。手の追跡は端末内のプログラム（MediaPipe Hand Landmarker）が行い、<b>カメラ映像と拳の座標が運営者や第三者のサーバーへ送信されることはありません</b>。録画・録音も行いません。カメラは、あなたが開始ボタンを押したときだけ起動し、終了時・タブを離れたときに停止します。スコア等が送信されるのは、後述のランキングにあなたが任意で参加する場合のみです。</p>
+    <h4>ランキング参加時のみ送信される情報（任意・オプトイン）</h4>
+    <p>結果画面で「ランキングに登録」を選んだ場合に限り、次の情報が運営者のサーバー（Cloudflare D1）へ送信・保存され、ランキングに公開表示されます。</p>
+    <ul>
+      <li>ニックネーム（あなたが入力したもの。公開されます）</li>
+      <li>スコア、ランク、計測数値（ピーク接近率・反応時間・接近倍率等）、登録日時</li>
+    </ul>
+    <p>カメラ映像と拳の座標は、ランキング参加時も送信されません。参加しない場合、スコア等が送信されることはありません。保存期間はランキング掲載中とし、削除をご希望の場合は <a href="mailto:mifron@mct-official.com">mifron@mct-official.com</a> までご連絡ください。ニックネームとおおよその登録日時をお知らせいただければ削除します。不正な記録と判断したものは、運営者が予告なく削除することがあります。</p>
+    <h4>bot認証（Cloudflare Turnstile）と外部送信先</h4>
+    <p>ランキング登録時のbot対策として、Cloudflare, Inc. の Turnstile を使用します。登録フォームを開くと Cloudflare（challenges.cloudflare.com）へ接続し、認証のためIPアドレス、ブラウザ情報等が同社へ送信されます。外部送信先は Cloudflare, Inc. です。ランキングに参加しない場合、この接続は発生しません。</p>
+    <h4>解析タグ・Cookieはありません</h4>
+    <p>アクセス解析タグ、広告タグ、Cookieは使用していません。手の追跡モデルやプログラム一式はこのサイト（同一オリジン）から配信しています。</p>
     <h4>スコア履歴は端末内にのみ保存されます</h4>
     <p>ベストスコアと直近の記録は、ブラウザの localStorage にあなたの端末内でのみ保存されます。運営者が閲覧することはできません。画面下部の「記録を削除」ボタン、またはブラウザのサイトデータ削除でいつでも消せます。</p>
     <h4>ホスティング事業者のアクセスログ</h4>
-    <p>本サイトは Cloudflare のホスティングで配信されています。ページやモデルファイルの取得に伴い、Cloudflare の通常のアクセスログ（IPアドレス、アクセス日時、ブラウザ情報等）が同社の仕組み上残る場合があります。これは一般的なWebサイトと同様のもので、カメラ映像やスコアは含まれません。</p>
+    <p>本サイトは Cloudflare のホスティングで配信されています。ページやモデルファイルの取得に伴い、Cloudflare の通常のアクセスログ（IPアドレス、アクセス日時、ブラウザ情報等）が同社の仕組み上残る場合があります。これは一般的なWebサイトと同様のもので、カメラ映像は含まれません。ランキング登録の不正防止のため、IPアドレスはハッシュ化した値のみをサーバーに保存し、生のIPアドレスは保存しません。</p>
 
     <h3>利用規約</h3>
     <h4>スコアの性質</h4>
@@ -319,8 +369,11 @@ dialog#terms::backdrop{background:rgba(20,16,31,.55)}
     </ul>
     <h4>未成年の利用</h4>
     <p>未成年の方は、保護者の同意のもとでご利用ください。</p>
+    <h4>ランキングについて</h4>
+    <p>ランキングはブラウザ内計測による参考記録であり、公式な競技記録ではありません。計測値の改竄を完全に防ぐことはできないため、上位記録は事後確認の対象とし、不正と判断した記録は削除します。景品・賞金等はありません。</p>
     <h4>禁止事項</h4>
     <ul>
+      <li>ランキングへの不正な記録の送信、他人になりすますニックネームの使用</li>
       <li>本サービスや配信ファイルを、法令に違反する目的で利用すること</li>
       <li>サーバーやネットワークに過度な負荷をかける行為、不正アクセスの試み</li>
       <li>他人の権利を侵害する形での利用</li>
@@ -335,6 +388,21 @@ dialog#terms::backdrop{background:rgba(20,16,31,.55)}
     <h3>クレジット・ライセンス</h3>
     <p>手の追跡には Google LLC の MediaPipe Hand Landmarker（@mediapipe/tasks-vision 0.10.14 および hand_landmarker モデル）を使用しています。MediaPipe は Apache License 2.0 のもとで提供されています。ライセンス全文は <a href="./LICENSE-MediaPipe.txt">LICENSE-MediaPipe.txt</a> をご覧ください。</p>
     <p class="meta">Copyright © Mifron. MediaPipe Copyright Google LLC.</p>
+  </div>
+</dialog>
+
+<dialog id="ranking" aria-label="ランキング">
+  <div class="rankingBody">
+    <button class="ghost termsClose" id="rankingCloseBtn">閉じる</button>
+    <h2>🏆 ランキング</h2>
+    <p class="note">ブラウザ内計測による<b>参考記録</b>です。距離・照明・端末で値は変わり、完全な改竄防止はできません。上位記録は事後確認の対象になる場合があります。</p>
+    <div class="rankTabs" role="tablist">
+      <button id="tabAll" role="tab" aria-selected="true">全期間</button>
+      <button id="tabMonth" role="tab" aria-selected="false">今月</button>
+    </div>
+    <ol id="rankingList"></ol>
+    <p class="rankingEmpty" id="rankingEmpty" hidden>まだ記録がありません。最初の1発をどうぞ。</p>
+    <p class="note" id="rankingStatus"></p>
   </div>
 </dialog>
 
@@ -377,6 +445,7 @@ let countdownTimers = [], goAt = 0, punch = null, demo = null;
 let trail = [], particles = [], trauma = 0, fistPulse = 0;
 let soundOn = true, shakeOn = true, audioCtx = null;
 let currentHand = null; // {lm, fist, span, cx, cy} 描画用
+let lastResult = null; // ランキング登録用 {metrics, score}（実測のみ、デモ/無効打はnull）
 
 /* ============ 履歴 (localStorage・端末内のみ) ============ */
 const HIST_KEY = "punch-history-v1";
@@ -622,6 +691,12 @@ function finishPunch(ratio){
     finishInvalid("手が開いていました", "拳を握ったまま打ち込んでください。");
     return;
   }
+  lastResult = mode === "demo" ? null : {
+    metrics: {
+      peakRate: punch.peakRate, peakSpeed: punch.peakSpeed,
+      reactionMs: punch.reactionMs, ratio, fistRatio,
+    },
+  };
   const raw = CFG.scoreRateCoef * punch.peakRate + CFG.scoreSpeedCoef * punch.peakSpeed;
   const score = Math.round(999 * Math.tanh(raw));
   const [, rank, rankText] = RANKS.find(([min]) => score >= min);
@@ -641,6 +716,7 @@ function finishPunch(ratio){
   });
 }
 function finishInvalid(title, text){
+  lastResult = null;
   countdownTimers.forEach(clearTimeout); countdownTimers = [];
   clearBigMessage();
   state = "result";
@@ -671,6 +747,7 @@ function showResult(r){
     requestAnimationFrame(tick);
   }
   renderHistory(r.saved === true);
+  setupRegisterBox();
 }
 function renderHistory(markCurrent){
   const box = $("historyBox"), chart = $("historyChart");
@@ -955,6 +1032,138 @@ function startDemo(){
   mode = "demo";
   demo = { goSeenT: 0, punchStartT: 0 };
   beginPlay();
+}
+
+/* ============ ランキング登録（任意・オプトイン） ============ */
+const TURNSTILE_SITEKEY = "0x4AAAAAAG5DURSLATQRvciY";
+let turnstileWidgetId = null, turnstileToken = null, turnstileLoading = null;
+let registeredId = null;
+
+function setRegisterStatus(text, kind = ""){
+  const el = $("registerStatus");
+  el.textContent = text;
+  el.className = kind;
+}
+function setupRegisterBox(){
+  const box = $("registerBox");
+  const show = !!lastResult;
+  box.hidden = !show;
+  if (!show) return;
+  setRegisterStatus("");
+  $("registerBtn").disabled = false;
+  const savedName = (() => { try { return localStorage.getItem("punch-nickname") || ""; } catch { return ""; } })();
+  if (savedName && !$("nicknameInput").value) $("nicknameInput").value = savedName;
+  loadTurnstile().catch(() => setRegisterStatus("認証ウィジェットを読み込めませんでした。通信環境を確認してください。", "ng"));
+}
+function loadTurnstile(){
+  if (turnstileWidgetId !== null) { try { window.turnstile?.reset(turnstileWidgetId); } catch {} turnstileToken = null; return Promise.resolve(); }
+  if (turnstileLoading) return turnstileLoading;
+  turnstileLoading = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.async = true;
+    s.onload = () => {
+      try {
+        turnstileWidgetId = window.turnstile.render("#turnstileBox", {
+          sitekey: TURNSTILE_SITEKEY,
+          theme: "light",
+          callback: (t) => { turnstileToken = t; },
+          "expired-callback": () => { turnstileToken = null; },
+          "error-callback": () => { turnstileToken = null; },
+        });
+        resolve();
+      } catch (e) { reject(e); }
+    };
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+  return turnstileLoading;
+}
+async function registerScore(){
+  if (!lastResult) return;
+  const nickname = $("nicknameInput").value.trim();
+  if (!nickname) { setRegisterStatus("ニックネームを入力してください（1〜12文字、公開されます）。", "ng"); return; }
+  if (!turnstileToken) { setRegisterStatus("認証チェックが完了していません。少し待ってからもう一度どうぞ。", "ng"); return; }
+  const btn = $("registerBtn");
+  btn.disabled = true;
+  setRegisterStatus("認証中…");
+  try {
+    const sRes = await fetch("/api/session", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ turnstileToken }),
+    });
+    const sData = await sRes.json().catch(() => ({}));
+    if (!sRes.ok || !sData.sessionToken) throw new Error(sData.error || "認証に失敗しました");
+    turnstileToken = null;
+    try { window.turnstile?.reset(turnstileWidgetId); } catch {}
+    setRegisterStatus("登録中…");
+    await new Promise(r => setTimeout(r, (sData.minAgeMs || 1500) + 150));
+    const res = await fetch("/api/score", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ sessionToken: sData.sessionToken, nickname, metrics: lastResult.metrics }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || "登録に失敗しました");
+    registeredId = data.id;
+    try { localStorage.setItem("punch-nickname", nickname); } catch {}
+    setRegisterStatus(`登録しました！ ${data.score}点・全期間${data.positionAll}位／今月${data.positionMonth}位です。`, "ok");
+    btn.disabled = true;
+    lastResult = null; // 二重登録防止（もう1回測れば再び登録可能）
+  } catch (e) {
+    setRegisterStatus(e.message || "登録に失敗しました。もう一度お試しください。", "ng");
+    btn.disabled = false;
+    try { window.turnstile?.reset(turnstileWidgetId); } catch {}
+    turnstileToken = null;
+  }
+}
+$("registerBtn").addEventListener("click", registerScore);
+
+/* ============ ランキング表示 ============ */
+const rankingDlg = $("ranking");
+let rankingData = null, rankingTab = "all";
+function fmtDate(ms){
+  const d = new Date(ms);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+function renderRanking(){
+  const list = $("rankingList");
+  const rows = rankingData?.[rankingTab] || [];
+  $("rankingEmpty").hidden = rows.length > 0;
+  list.innerHTML = rows.map((r, i) => `
+    <li${registeredId && r.id === registeredId ? ' class="me"' : ""}>
+      <span class="pos">${i + 1}</span>
+      <span class="nm"></span>
+      <span class="rk">${r.rank}</span>
+      <span class="sc">${r.score}点</span>
+      <span class="dt">${fmtDate(r.createdAt)}</span>
+    </li>`).join("");
+  // ニックネームはtextContentで入れる（XSS防止）
+  list.querySelectorAll(".nm").forEach((el, i) => { el.textContent = rows[i].nickname; });
+}
+async function openRanking(){
+  if (!rankingDlg.open) rankingDlg.showModal();
+  $("rankingStatus").textContent = "読み込み中…";
+  try {
+    const res = await fetch("/api/ranking");
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error();
+    rankingData = data;
+    $("rankingStatus").textContent = "";
+    renderRanking();
+  } catch {
+    $("rankingStatus").textContent = "ランキングを読み込めませんでした。時間をおいてお試しください。";
+  }
+}
+document.querySelectorAll("[data-open-ranking]").forEach(b => b.addEventListener("click", openRanking));
+$("rankingCloseBtn").addEventListener("click", () => rankingDlg.close());
+rankingDlg.addEventListener("click", (e) => { if (e.target === rankingDlg) rankingDlg.close(); });
+for (const [tab, btn] of [["all", $("tabAll")], ["month", $("tabMonth")]]) {
+  btn.addEventListener("click", () => {
+    rankingTab = tab;
+    $("tabAll").setAttribute("aria-selected", String(tab === "all"));
+    $("tabMonth").setAttribute("aria-selected", String(tab === "month"));
+    renderRanking();
+  });
 }
 
 /* ============ ボタン ============ */
