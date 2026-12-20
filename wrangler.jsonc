@@ -1,1 +1,1 @@
-{"assets":{"directory":"."},"compatibility_date":"2025-09-01","name":"punch","routes":[{"custom_domain":true,"pattern":"punch.mct-official.com"}],"workers_dev":false}
+{"assets":{"binding":"ASSETS","directory":".","run_worker_first":["/api/*"]},"compatibility_date":"2025-09-01","d1_databases":[{"binding":"DB","database_id":"1ec282c6-eea1-47ef-a46b-b0979fa1f9c3","database_name":"bakudance"}],"main":"worker.js","name":"punch","routes":[{"custom_domain":true,"pattern":"punch.mct-official.com"}],"workers_dev":false}
