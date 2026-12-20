@@ -1,0 +1,11 @@
+Webパンチングマシーン (https://punch.mct-official.com/)
+Copyright (c) Mifron
+
+This product includes software developed by Google LLC:
+- MediaPipe Hand Landmarker (@mediapipe/tasks-vision 0.10.14, vision_bundle.mjs and wasm/)
+- hand_landmarker.task model (float16)
+Copyright Google LLC. Licensed under the Apache License, Version 2.0.
+See LICENSE-MediaPipe.txt for the full license text.
+
+Camera video and hand landmarks are processed entirely on the user's
+device and are never transmitted or stored by this service.
