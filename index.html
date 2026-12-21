@@ -1132,21 +1132,28 @@ function chamferPath(g,x,y,w,h,c){
 }
 const SHARE_SEG_MAP = {"0":"abcdef","1":"bc","2":"abged","3":"abgcd","4":"fgbc","5":"afgcd","6":"afgedc","7":"abc","8":"abcdefg","9":"abfgcd","-":"g"};
 function drawSegDigit(g,ch,x,y,w,h,color){
-  const t = w*0.165, on = SHARE_SEG_MAP[ch] || "";
+  // 本体LED（.segDigit）と同じ六角形セグメント。角で棒同士が接し、小さな隙間だけ残す
+  const t = w*0.155, on = SHARE_SEG_MAP[ch] || "", m = h/2, s = 2.5;
+  const H = (cy) => [[s,cy],[t/2+s,cy-t/2],[w-t/2-s,cy-t/2],[w-s,cy],[w-t/2-s,cy+t/2],[t/2+s,cy+t/2]];
+  const V = (cx,y0,y1) => [[cx,y0+s],[cx+t/2,y0+t/2+s],[cx+t/2,y1-t/2-s],[cx,y1-s],[cx-t/2,y1-t/2-s],[cx-t/2,y0+t/2+s]];
   const seg = {
-    a:[x+t*0.4,y,w-t*0.8,t], g:[x+t*0.4,y+h/2-t/2,w-t*0.8,t], d:[x+t*0.4,y+h-t,w-t*0.8,t],
-    f:[x,y+t*0.4,t,h/2-t*0.7], b:[x+w-t,y+t*0.4,t,h/2-t*0.7],
-    e:[x,y+h/2+t*0.3,t,h/2-t*0.7], c:[x+w-t,y+h/2+t*0.3,t,h/2-t*0.7],
+    a:H(t/2), g:H(m), d:H(h-t/2),
+    f:V(t/2,0,m), b:V(w-t/2,0,m),
+    e:V(t/2,m,h), c:V(w-t/2,m,h),
   };
+  g.save();
+  g.translate(x+w/2,y+h/2); g.transform(1,0,-0.055,1,0,0); g.translate(-w/2,-h/2);
   for (const k of "abcdefg"){
-    const [sx,sy,sw,sh] = seg[k];
     g.save();
-    g.globalAlpha = on.includes(k) ? 1 : 0.06;
+    g.globalAlpha = on.includes(k) ? 1 : 0.07;
     g.fillStyle = color;
-    if (on.includes(k)){ g.shadowColor = color; g.shadowBlur = 16; }
-    chamferPath(g,sx,sy,sw,sh,Math.min(sw,sh)*0.42); g.fill();
+    if (on.includes(k)){ g.shadowColor = color; g.shadowBlur = 14; }
+    g.beginPath();
+    seg[k].forEach(([px,py],i)=> i ? g.lineTo(px,py) : g.moveTo(px,py));
+    g.closePath(); g.fill();
     g.restore();
   }
+  g.restore();
 }
 function makeShareCanvas(d){
   const W=1200,H=630,cv=document.createElement("canvas"); cv.width=W; cv.height=H;
@@ -1193,9 +1200,9 @@ function makeShareCanvas(d){
   g.font="900 26px Arial,sans-serif";
   g.fillText("S C O R E",96,238);
   const digits=String(d.score).padStart(3,"0");
-  digits.split("").forEach((ch,i)=>drawSegDigit(g,ch,128+i*152,252,106,168,"#ff2a1f"));
-  g.fillStyle="#ff8a80"; g.font="900 44px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif";
-  g.fillText("点",128+3*152-6,404);
+  digits.split("").forEach((ch,i)=>drawSegDigit(g,ch,140+i*160,248,124,178,"#ff2a1f"));
+  g.fillStyle="#ff8a80"; g.font="900 48px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif";
+  g.fillText("点",140+3*160-24,414);
   // ランクスタンプ
   g.save(); g.translate(918,318); g.rotate(0.16);
   chamferPath(g,-118,-118,236,236,26);
