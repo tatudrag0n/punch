@@ -465,6 +465,49 @@ dialog#terms,dialog#ranking{clip-path:var(--chamfer);border:0;box-shadow:inset 0
 #cabinet[data-state="boot"] .bulb,#cabinet[data-state="boot"] #pad,#cabinet[data-state="boot"] #goLamp .lamp{animation-duration:.01s}
 }
 
+/* ===== 結果画面: 登録導線を1画面に収める縦圧縮 ===== */
+/* 結果時は筐体クローム（トグル・デッキ・プレート・フッター）を畳んでステージを広げる */
+#cabinet[data-state="result"] #toggleRow,
+#cabinet[data-state="result"] #deck,
+#cabinet[data-state="result"] #plate,
+#cabinet[data-state="result"] footer{display:none}
+#cabinet[data-state="result"] #marquee{margin-top:6px;padding:9px 12px 12px}
+#cabinet[data-state="result"] #marquee h1{font-size:clamp(20px,5.6vw,30px)}
+#cabinet[data-state="result"] #marquee .sub{display:none}
+#cabinet[data-state="result"] #ledPanel{margin-top:6px;padding:4px 10px}
+#cabinet[data-state="result"] .ledNum{font-size:clamp(26px,7vw,34px)}
+#cabinet[data-state="result"] .ledBox.small .ledNum{font-size:clamp(19px,5vw,24px)}
+#cabinet[data-state="result"] main{padding-top:6px;padding-bottom:8px}
+#resultPanel{padding:6px}
+#resultCard{padding:10px 14px 12px}
+#resultCard #scoreNum{font-size:clamp(52px,15vw,68px);margin:2px 0 4px;padding:0 6px}
+#resultCard #scoreNum small{font-size:18px}
+#resultCard #rankLine{font-size:16px;margin-bottom:2px}
+#resultCard #rankLine .rank{font-size:24px}
+#resultCard #rankStamp{width:58px;height:58px;font-size:36px;top:38px;right:10px;border-width:4px}
+#resultCard #nearMiss{font-size:13.5px;margin:0 0 7px}
+#resultCard .metrics{gap:6px;margin-bottom:9px}
+#resultCard .metrics div{padding:6px 4px}
+#resultCard .metrics b{font-size:16px}
+#resultCard #registerBox{padding:10px 12px;margin:0 0 9px}
+#resultCard #registerBox h3{font-size:14.5px;margin:0 0 2px}
+#resultCard #registerBox p{font-size:11px;line-height:1.5;margin:0 0 7px}
+#resultCard #nicknameInput{padding:9px 12px;margin-bottom:7px}
+#resultCard #turnstileBox{margin-bottom:7px}
+#resultCard #registerBtn{padding:11px 14px;font-size:15.5px}
+#resultCard #registerStatus{font-size:12.5px}
+#resultCard #registerStatus:empty{display:none}
+#resultCard #shareRow{margin:0 0 8px}
+#resultCard #shareBtn{padding:12px 16px;font-size:15.5px}
+#resultCard #shareStatus{margin:4px 0 0;font-size:11.5px;min-height:0}
+#resultCard #shareStatus:empty{display:none}
+#resultCard #historyBox{margin:10px 0 0;padding:9px 14px 8px}
+#resultCard #historyChart{height:62px}
+#resultCard .fine{margin-top:9px}
+@media (max-width:640px){
+  #cabinet[data-state="result"] #marquee h1{font-size:20px}
+  #resultCard .btnRow button.primary{padding:12px 10px}
+}
 </style>
 </head>
 <body>
@@ -563,10 +606,6 @@ dialog#terms,dialog#ranking{clip-path:var(--chamfer);border:0;box-shadow:inset 0
             <div><b id="mReaction">-</b><span>反応時間</span></div>
             <div><b id="mRatio">-</b><span>接近倍率</span></div>
           </div>
-          <div id="historyBox" hidden>
-            <div class="historyHead"><b>直近5回の履歴</b><span id="historyBest"></span></div>
-            <div id="historyChart" role="img" aria-label="スコア履歴"></div>
-          </div>
           <div id="registerBox" hidden>
             <h3>🏆 ランキングに登録する（任意）</h3>
             <p>ニックネームとスコア・計測数値・日時がサーバーへ送信され、ランキングに<b>公開表示</b>されます。カメラ映像と拳の座標は送信されません。登録しない場合は何も送信されません。</p>
@@ -585,6 +624,10 @@ dialog#terms,dialog#ranking{clip-path:var(--chamfer);border:0;box-shadow:inset 0
             <button class="primary" id="againBtn">もう1回</button>
             <button class="ghost" data-open-ranking>🏆 ランキング</button>
             <button class="ghost" id="quitBtn">終了</button>
+          </div>
+          <div id="historyBox" hidden>
+            <div class="historyHead"><b>直近5回の履歴</b><span id="historyBest"></span></div>
+            <div id="historyChart" role="img" aria-label="スコア履歴"></div>
           </div>
           <p class="fine" id="resultNote">スコアは相対指数です。同じ構え・同じ距離で比べると安定します。</p>
         </div>
@@ -771,7 +814,7 @@ const CFG = {
   validPeakRate: 1.4, validRatio: 1.22, validFistRatio: 0.55,
   scoreRateCoef: 0.1155, scoreSpeedCoef: 0.0484, // 999*tanh(...) 2026-12-21再較正: 実機で簡単に921点が出たため旧係数(0.21/0.088)を0.55倍。旧921点相当≒新706点、800超はかなり速い拳、900超はほぼ到達不能
 };
-const RANKS = [[850,"S","規格外の一撃"],[700,"A","かなり強い"],[550,"B","いいパンチ"],[400,"C","まずまず"],[250,"D","まだ伸びる"],[0,"E","構えから見直そう"]];
+const RANKS = [[800,"S","規格外の一撃"],[650,"A","かなり強い"],[500,"B","いいパンチ"],[350,"C","まずまず"],[200,"D","まだ伸びる"],[0,"E","構えから見直そう"]];
 
 /* ============ 状態 ============ */
 let state = "idle"; // idle|loading|calib|countdown|go|punch|result|error
