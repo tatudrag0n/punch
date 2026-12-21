@@ -1,10 +1,10 @@
 // Webパンチングマシーン ランキングAPI
 // 静的アセットは ASSETS バインディング、/api/* のみこのWorkerが先行処理する。
 // スコアはクライアント申告を使わず、計測メトリクスからサーバ側で再計算する。
-// 採点式・較正係数は index.html の CFG と同一（700点の感触を変えない）。
+// 採点式・較正係数は index.html の CFG と同一（2026-12-21再較正: 921点が簡単に出たため旧係数を0.55倍）。
 
-const SCORE_RATE_COEF = 0.21;
-const SCORE_SPEED_COEF = 0.088;
+const SCORE_RATE_COEF = 0.1155;
+const SCORE_SPEED_COEF = 0.0484;
 const RANKS = [[850, "S"], [700, "A"], [550, "B"], [400, "C"], [250, "D"], [0, "E"]];
 const SESSION_TTL_MS = 120_000;
 const SESSION_MIN_AGE_MS = 1_500;
