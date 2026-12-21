@@ -5,7 +5,7 @@
 
 const SCORE_RATE_COEF = 0.1155;
 const SCORE_SPEED_COEF = 0.0484;
-const RANKS = [[850, "S"], [700, "A"], [550, "B"], [400, "C"], [250, "D"], [0, "E"]];
+const RANKS = [[800, "S"], [650, "A"], [500, "B"], [350, "C"], [200, "D"], [0, "E"]];
 const SESSION_TTL_MS = 120_000;
 const SESSION_MIN_AGE_MS = 1_500;
 const RATE_LIMIT_PER_HOUR = 10;
