@@ -4,12 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Webパンチングマシーン | 内カメで拳を測る</title>
-<meta name="description" content="スマホの内カメで拳をリアルタイム追跡し、カメラへ向かうパンチの接近速度から0〜999の相対スコアを測るWebゲーム。映像は端末内処理のみで送信されません。ランキング参加は任意です。">
+<meta name="description" content="スマホの内カメで拳をリアルタイム追跡し、カメラへ向かうパンチの接近速度から0〜999の相対スコアを測るWebパンチングマシーン。無料・登録不要・映像は送信されません。">
 <meta property="og:title" content="Webパンチングマシーン">
-<meta property="og:description" content="内カメで拳をリアルタイム追跡。GOの合図でカメラに向かって1発、相対スコアで測る。映像は送信されません。ランキング参加は任意。">
+<meta property="og:description" content="スマホがパンチングマシーンになる。内カメで拳を追跡して1発の相対スコアを測る。無料・登録不要・映像は送信されません。">
+<meta property="og:image" content="https://punch.mct-official.com/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PUNCHING MACHINE — スマホの内カメで拳を測るWebパンチングマシーン">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://punch.mct-official.com/">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Webパンチングマシーン">
+<meta name="twitter:description" content="スマホがパンチングマシーンになる。無料・登録不要・映像は送信されません。">
+<meta name="twitter:image" content="https://punch.mct-official.com/ogp.png">
 <meta name="theme-color" content="#1b0f33">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👊</text></svg>">
 <style>
@@ -192,6 +199,15 @@ button.ghost:active{transform:translateY(3px);box-shadow:0 1px 0 #150a2e}
 #loadingCard{text-align:center}
 .spinner{width:46px;height:46px;border-radius:50%;margin:8px auto 14px;border:5px solid #4b3577;border-top-color:var(--yellow);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* シェア導線（面取りプレート） */
+#shareRow{margin:0 0 10px}
+#shareBtn{width:100%;clip-path:var(--chamfer-s);border:0;cursor:pointer;color:#2a1600;
+  background:linear-gradient(180deg,#ffe066,#ffd23f 45%,#e6a624);font-size:16.5px;font-weight:900;
+  padding:15px 18px;letter-spacing:.04em;box-shadow:inset 0 2px 0 rgba(255,255,255,.75),inset 0 -6px 0 #9a6508,0 10px 24px rgba(255,210,63,.35)}
+#shareBtn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.75),inset 0 -3px 0 #9a6508}
+#shareBtn:disabled{background:linear-gradient(180deg,#4b3577,#2a1450);color:#8f86ad;cursor:not-allowed;box-shadow:inset 0 0 0 2px #55338f;transform:none}
+#shareStatus{margin:8px 0 0;font-size:12.5px;font-weight:800;color:var(--yellow);min-height:1.2em}
 /* コントロールデッキ＋台座 */
 #deck{margin:10px 12px 0;display:flex;align-items:center;gap:14px;padding:10px 16px;border-radius:16px;
   background:linear-gradient(180deg,#3b1c74,#241243);border:2px solid #55338f;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 20px rgba(0,0,0,.5)}
@@ -561,6 +577,10 @@ dialog#terms,dialog#ranking{clip-path:var(--chamfer);border:0;box-shadow:inset 0
             </div>
             <p id="registerStatus" role="status"></p>
           </div>
+          <div id="shareRow">
+            <button id="shareBtn" disabled>👊 結果をシェアする</button>
+            <p id="shareStatus" role="status"></p>
+          </div>
           <div class="btnRow">
             <button class="primary" id="againBtn">もう1回</button>
             <button class="ghost" data-open-ranking>🏆 ランキング</button>
@@ -767,6 +787,7 @@ let trail = [], particles = [], trauma = 0, fistPulse = 0;
 let soundOn = true, shakeOn = true, audioCtx = null;
 let currentHand = null; // {lm, fist, span, cx, cy} 描画用
 let lastResult = null; // ランキング登録用 {metrics, score}（実測のみ、デモ/無効打はnull）
+let shareData = null; // シェア用 {score, rank, rankText, reaction, rate}（実測のみ）
 
 /* ============ 履歴 (localStorage・端末内のみ) ============ */
 const HIST_KEY = "punch-history-v1";
@@ -1050,6 +1071,12 @@ function finishInvalid(title, text){
   showResult({ label: "無効打", invalidTitle: title, note: text });
 }
 function showResult(r){
+  shareData = (r.saved === true && !r.invalidTitle)
+    ? { score: r.score, rank: r.rank, rankText: r.rankText, reaction: r.reaction, rate: r.rate } : null;
+  const sb = $("shareBtn");
+  sb.disabled = !shareData;
+  sb.textContent = shareData ? "👊 結果をシェアする" : (r.invalidTitle ? "👊 結果をシェアする" : "デモ結果はシェアできません");
+  $("shareStatus").textContent = "";
   showPanel("result");
   $("resultLabel").textContent = r.label;
   $("resultNote").textContent = r.note;
@@ -1092,6 +1119,142 @@ function showResult(r){
   renderHistory(r.saved === true);
   setupRegisterBox();
 }
+
+/* ============ シェア（結果画像生成＋共有シート/Xフォールバック） ============ */
+const SHARE_URL = "https://punch.mct-official.com/";
+function shareText(d){
+  return `スマホがパンチングマシーンになった👊 スコア${d.score}点・ランク${d.rank}！（相対スコア） 無料・登録不要・映像は送信されません ${SHARE_URL} #パンチングマシーン`;
+}
+function chamferPath(g,x,y,w,h,c){
+  g.beginPath();
+  g.moveTo(x+c,y); g.lineTo(x+w-c,y); g.lineTo(x+w,y+c); g.lineTo(x+w,y+h-c);
+  g.lineTo(x+w-c,y+h); g.lineTo(x+c,y+h); g.lineTo(x,y+h-c); g.lineTo(x,y+c); g.closePath();
+}
+const SHARE_SEG_MAP = {"0":"abcdef","1":"bc","2":"abged","3":"abgcd","4":"fgbc","5":"afgcd","6":"afgedc","7":"abc","8":"abcdefg","9":"abfgcd","-":"g"};
+function drawSegDigit(g,ch,x,y,w,h,color){
+  const t = w*0.165, on = SHARE_SEG_MAP[ch] || "";
+  const seg = {
+    a:[x+t*0.4,y,w-t*0.8,t], g:[x+t*0.4,y+h/2-t/2,w-t*0.8,t], d:[x+t*0.4,y+h-t,w-t*0.8,t],
+    f:[x,y+t*0.4,t,h/2-t*0.7], b:[x+w-t,y+t*0.4,t,h/2-t*0.7],
+    e:[x,y+h/2+t*0.3,t,h/2-t*0.7], c:[x+w-t,y+h/2+t*0.3,t,h/2-t*0.7],
+  };
+  for (const k of "abcdefg"){
+    const [sx,sy,sw,sh] = seg[k];
+    g.save();
+    g.globalAlpha = on.includes(k) ? 1 : 0.06;
+    g.fillStyle = color;
+    if (on.includes(k)){ g.shadowColor = color; g.shadowBlur = 16; }
+    chamferPath(g,sx,sy,sw,sh,Math.min(sw,sh)*0.42); g.fill();
+    g.restore();
+  }
+}
+function makeShareCanvas(d){
+  const W=1200,H=630,cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+  const g=cv.getContext("2d");
+  const bg=g.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,"#341a63"); bg.addColorStop(.55,"#1b0f33"); bg.addColorStop(1,"#120826");
+  g.fillStyle=bg; g.fillRect(0,0,W,H);
+  // ハザードストライプ（上下縁）
+  for (const yy of [0,H-16]){
+    g.save(); g.beginPath(); g.rect(0,yy,W,16); g.clip();
+    for (let x=-20;x<W+20;x+=44){
+      g.fillStyle="#e6a624"; g.beginPath();
+      g.moveTo(x,yy+16); g.lineTo(x+16,yy); g.lineTo(x+38,yy); g.lineTo(x+22,yy+16); g.fill();
+      g.fillStyle="#19151d"; g.beginPath();
+      g.moveTo(x+22,yy+16); g.lineTo(x+38,yy); g.lineTo(x+60,yy); g.lineTo(x+44,yy+16); g.fill();
+    }
+    g.restore();
+  }
+  // マーキー帯
+  const mq=g.createLinearGradient(0,34,0,158);
+  mq.addColorStop(0,"#ff3b30"); mq.addColorStop(.55,"#b30d18"); mq.addColorStop(1,"#7d0811");
+  chamferPath(g,44,34,W-88,124,20); g.fillStyle=mq; g.fill();
+  g.lineWidth=5; g.strokeStyle="#ffd23f"; g.stroke();
+  for (let i=0;i<22;i++){
+    const x=84+i*((W-168)/21);
+    for (const y of [48,150]){
+      g.save(); g.shadowColor="#ffd23f"; g.shadowBlur=16;
+      g.fillStyle=(i%2? "#ffd23f":"#fff3b0");
+      g.beginPath(); g.arc(x,y,7,0,Math.PI*2); g.fill(); g.restore();
+    }
+  }
+  g.textAlign="center"; g.fillStyle="#fff";
+  g.font="italic 900 62px 'Arial Black',Arial,sans-serif";
+  g.shadowColor="rgba(0,0,0,.45)"; g.shadowOffsetY=4;
+  g.fillText("PUNCHING MACHINE",W/2,102);
+  g.shadowOffsetY=0;
+  g.font="900 25px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif";
+  g.fillStyle="#ffe9a8";
+  g.fillText("パ ン チ ン グ マ シ ー ン",W/2,134);
+  // SCOREプレート（黒地＋7セグ）
+  chamferPath(g,64,192,660,252,18); g.fillStyle="#050508"; g.fill();
+  g.lineWidth=3; g.strokeStyle="#6c6774"; g.stroke();
+  g.textAlign="left"; g.fillStyle="#8f86ad";
+  g.font="900 26px Arial,sans-serif";
+  g.fillText("S C O R E",96,238);
+  const digits=String(d.score).padStart(3,"0");
+  digits.split("").forEach((ch,i)=>drawSegDigit(g,ch,128+i*152,252,106,168,"#ff2a1f"));
+  g.fillStyle="#ff8a80"; g.font="900 44px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif";
+  g.fillText("点",128+3*152-6,404);
+  // ランクスタンプ
+  g.save(); g.translate(918,318); g.rotate(0.16);
+  chamferPath(g,-118,-118,236,236,26);
+  g.fillStyle="rgba(25,21,29,.85)"; g.fill();
+  g.lineWidth=9; g.strokeStyle="#ffd23f";
+  g.shadowColor="rgba(255,210,63,.8)"; g.shadowBlur=24; g.stroke(); g.shadowBlur=0;
+  g.textAlign="center"; g.fillStyle="#ffd23f";
+  g.font="900 34px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif";
+  g.fillText("ランク",0,-52);
+  g.font="900 118px 'Arial Black',Arial,sans-serif";
+  g.fillText(d.rank,0,62);
+  g.restore();
+  g.textAlign="center"; g.fillStyle="#fff";
+  g.font="900 34px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif";
+  g.fillText(d.rankText||"",918,492);
+  // メトリクス
+  g.textAlign="left"; g.fillStyle="#ddd4f5";
+  g.font="800 31px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif";
+  g.fillText(`反応時間 ${Math.round(d.reaction)}ms`,72,502);
+  g.fillText(`ピーク接近率 ${(+d.rate).toFixed(2)}/秒`,400,502);
+  // 注記＋URL
+  g.fillStyle="#b8aed6"; g.font="700 25px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif";
+  g.fillText("相対スコア（参考記録）／端末・環境で変動します",72,552);
+  g.fillStyle="#7ee2a0";
+  g.fillText("無料・登録不要・映像は送信されません",72,590);
+  g.textAlign="right"; g.fillStyle="#ffd23f";
+  g.font="900 30px Arial,sans-serif";
+  g.fillText("punch.mct-official.com",W-64,590);
+  return cv;
+}
+window.__makeShareCanvas = makeShareCanvas; // 検証用フック
+$("shareBtn").addEventListener("click", () => {
+  if (!shareData) return;
+  const status = $("shareStatus");
+  const text = shareText(shareData);
+  let file = null, dataUrl = null;
+  try {
+    dataUrl = makeShareCanvas(shareData).toDataURL("image/png");
+    const bin = atob(dataUrl.split(",")[1]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    file = new File([bytes], `punching-score-${shareData.score}.png`, { type: "image/png" });
+  } catch { /* 画像生成失敗時は文面のみ */ }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: "Webパンチングマシーン", text })
+      .then(()=>{ status.textContent = "シェアしました！"; })
+      .catch(err=>{ if (!err || err.name !== "AbortError") status.textContent = "シェアできませんでした。もう一度お試しください。"; });
+    return;
+  }
+  // フォールバック: 画像ダウンロード＋X投稿画面
+  if (dataUrl) {
+    const a = document.createElement("a");
+    a.href = dataUrl; a.download = `punching-score-${shareData.score}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text), "_blank", "noopener");
+  status.textContent = "結果画像を保存しました。Xの投稿画面で画像を添付してください。";
+});
+
 function renderHistory(markCurrent){
   const box = $("historyBox"), chart = $("historyChart");
   const h = loadHistory().slice(0, 5).reverse(); // 古い順に左から
