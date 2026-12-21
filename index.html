@@ -1075,6 +1075,7 @@ function showResult(r){
     ? { score: r.score, rank: r.rank, rankText: r.rankText, reaction: r.reaction, rate: r.rate } : null;
   const sb = $("shareBtn");
   sb.disabled = !shareData;
+  if (shareData) loadFistImage(); // シェア画像用イラストを先読み
   sb.textContent = shareData ? "👊 結果をシェアする" : (r.invalidTitle ? "👊 結果をシェアする" : "デモ結果はシェアできません");
   $("shareStatus").textContent = "";
   showPanel("result");
@@ -1209,13 +1210,36 @@ function drawFist(g,cx,cy,s){
   }
   g.restore();
 }
-function drawCameraScene(g,x,y,w,h){
+let fistImgPromise = null;
+/* シェア画像用の拳イラスト（同一オリジン）。失敗時は null で手描き描画にフォールバック */
+function loadFistImage(){
+  if (!fistImgPromise){
+    fistImgPromise = new Promise(resolve=>{
+      const img = new Image();
+      const timer = setTimeout(()=>resolve(null), 3000);
+      img.onload = ()=>{ clearTimeout(timer); resolve(img); };
+      img.onerror = ()=>{ clearTimeout(timer); fistImgPromise = null; resolve(null); };
+      img.src = "fist.jpg";
+    });
+  }
+  return fistImgPromise;
+}
+function drawCameraScene(g,x,y,w,h,fistImg){
   // 筐体のカメラ窓
   chamferPath(g,x,y,w,h,16);
   const win=g.createLinearGradient(x,y,x,y+h);
   win.addColorStop(0,"#23202e"); win.addColorStop(.5,"#12101a"); win.addColorStop(1,"#08070d");
   g.fillStyle=win; g.fill();
   g.save(); chamferPath(g,x,y,w,h,16); g.clip();
+  let bx, by, bw, bh;
+  if (fistImg){
+    // 生成イラスト（ランドマーク付き拳→的パッド）を窓いっぱいに cover 描画
+    const scale = Math.max(w/fistImg.naturalWidth, h/fistImg.naturalHeight);
+    const dw = fistImg.naturalWidth*scale, dh = fistImg.naturalHeight*scale;
+    g.drawImage(fistImg, x+(w-dw)/2, y+(h-dh)/2, dw, dh);
+    // 検出枠はイラスト内の拳の位置に合わせる
+    bx = x+w*0.115; by = y+h*0.175; bw = w*0.555; bh = h*0.65;
+  } else {
   // 背景の奥行きグリッド
   g.strokeStyle="rgba(167,139,250,.14)"; g.lineWidth=1.5;
   for (let i=1;i<8;i++){ g.beginPath(); g.moveTo(x+w*i/8,y); g.lineTo(x+w*i/8,y+h); g.stroke(); }
@@ -1254,8 +1278,10 @@ function drawCameraScene(g,x,y,w,h){
   g.strokeStyle="rgba(167,139,250,.85)"; g.lineWidth=5; g.lineCap="round"; g.setLineDash([2,13]); g.stroke(); g.setLineDash([]);
   // 拳
   drawFist(g,fistX,fistY,1.02);
+  bx=fistX-158; by=fistY-104; bw=282; bh=208;
+  }
   // 検出枠（コーナーブラケット）
-  const bx=fistX-158, by=fistY-104, bw=282, bh=208, bl=34;
+  const bl=34;
   g.strokeStyle="#22e6a1"; g.lineWidth=6; g.lineCap="square";
   g.shadowColor="rgba(34,230,161,.7)"; g.shadowBlur=8;
   for (const [cx2,cy2,dx,dy] of [[bx,by,1,1],[bx+bw,by,-1,1],[bx,by+bh,1,-1],[bx+bw,by+bh,-1,-1]]){
@@ -1267,12 +1293,13 @@ function drawCameraScene(g,x,y,w,h){
   // 「拳を検出中」ラベル
   g.font="900 21px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif";
   const label="拳を検出中", lw=g.measureText(label).width+52;
-  chamferPath(g,bx,by-42,lw,34,7);
+  const labelX = fistImg ? x+118 : bx, labelY = fistImg ? y+13 : by-42;
+  chamferPath(g,labelX,labelY,lw,34,7);
   g.fillStyle="rgba(4,26,18,.92)"; g.fill();
   g.lineWidth=2; g.strokeStyle="#22e6a1"; g.stroke();
-  g.beginPath(); g.arc(bx+20,by-25,6,0,Math.PI*2); g.fillStyle="#22e6a1"; g.fill();
+  g.beginPath(); g.arc(labelX+20,labelY+17,6,0,Math.PI*2); g.fillStyle="#22e6a1"; g.fill();
   g.textAlign="left"; g.fillStyle="#eafff5";
-  g.fillText(label,bx+36,by-17);
+  g.fillText(label,labelX+36,labelY+25);
   // CAM表示＋ビューファインダー隅
   g.beginPath(); g.arc(x+30,y+30,7,0,Math.PI*2); g.fillStyle="#ff3b30"; g.fill();
   g.fillStyle="#fff"; g.font="900 21px Arial,sans-serif"; g.textAlign="left";
@@ -1343,7 +1370,7 @@ function shareFooter(g,W,H){
   g.fillStyle="#cfc4ee"; g.font="800 21px Arial,sans-serif";
   g.fillText("by @tatudrag0n",W-48,H-64);
 }
-function makeShareCanvas(d){
+function makeShareCanvas(d,fistImg){
   const W=1200,H=630,cv=document.createElement("canvas"); cv.width=W; cv.height=H;
   const g=cv.getContext("2d");
   shareBase(g,W,H);
@@ -1359,7 +1386,7 @@ function makeShareCanvas(d){
   g.fillStyle="#fff";
   g.fillText("して計測！",48+w1+w2,162);
   // カメラ窓（左）
-  drawCameraScene(g,44,182,572,352);
+  drawCameraScene(g,44,182,572,352,fistImg);
   // SCOREプレート（右上）
   chamferPath(g,648,182,508,196,16); g.fillStyle="#050508"; g.fill();
   g.lineWidth=3; g.strokeStyle="#6c6774"; g.stroke();
@@ -1391,7 +1418,7 @@ function makeShareCanvas(d){
   shareFooter(g,W,H);
   return cv;
 }
-function makeOgpCanvas(){
+function makeOgpCanvas(fistImg){
   const W=1200,H=630,cv=document.createElement("canvas"); cv.width=W; cv.height=H;
   const g=cv.getContext("2d");
   shareBase(g,W,H);
@@ -1405,7 +1432,7 @@ function makeOgpCanvas(){
   const w2=g.measureText("トラッキング").width;
   g.fillStyle="#fff";
   g.fillText("して計測！",48+w1+w2,162);
-  drawCameraScene(g,44,182,572,352);
+  drawCameraScene(g,44,182,572,352,fistImg);
   // 右: キャッチコピー
   g.textAlign="left"; g.fillStyle="#fff";
   g.font="900 56px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif";
@@ -1423,13 +1450,15 @@ function makeOgpCanvas(){
 }
 window.__makeShareCanvas = makeShareCanvas; // 検証用フック
 window.__makeOgpCanvas = makeOgpCanvas; // 検証用フック（OGP画像生成）
-$("shareBtn").addEventListener("click", () => {
+window.__loadFistImage = loadFistImage; // 検証用フック
+$("shareBtn").addEventListener("click", async () => {
   if (!shareData) return;
   const status = $("shareStatus");
   const text = shareText(shareData);
   let file = null, dataUrl = null;
   try {
-    dataUrl = makeShareCanvas(shareData).toDataURL("image/png");
+    const fistImg = await loadFistImage().catch(()=>null);
+    dataUrl = makeShareCanvas(shareData, fistImg).toDataURL("image/png");
     const bin = atob(dataUrl.split(",")[1]);
     const bytes = new Uint8Array(bin.length);
     for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
