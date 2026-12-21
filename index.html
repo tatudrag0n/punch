@@ -769,7 +769,7 @@ const CFG = {
   foulRate: 1.35,            // カウントダウン中にこれを超えたらフライング
   windowMs: 600,             // 計測窓
   validPeakRate: 1.4, validRatio: 1.22, validFistRatio: 0.55,
-  scoreRateCoef: 0.21, scoreSpeedCoef: 0.088, // 999*tanh(...) プロトタイプのデモ601点/実機700点の感触に合わせた較正
+  scoreRateCoef: 0.1155, scoreSpeedCoef: 0.0484, // 999*tanh(...) 2026-12-21再較正: 実機で簡単に921点が出たため旧係数(0.21/0.088)を0.55倍。旧921点相当≒新706点、800超はかなり速い拳、900超はほぼ到達不能
 };
 const RANKS = [[850,"S","規格外の一撃"],[700,"A","かなり強い"],[550,"B","いいパンチ"],[400,"C","まずまず"],[250,"D","まだ伸びる"],[0,"E","構えから見直そう"]];
 
@@ -1757,7 +1757,7 @@ function demoLandmarks(t){
   if (demo.goSeenT && !demo.punchStartT && t - demo.goSeenT > 360) demo.punchStartT = t;
   if (demo.punchStartT) {
     const u = (t - demo.punchStartT) / 1000;
-    const lnF = 0.78 / (1 + Math.exp(-(u - 0.16) / 0.055)); // ピーク接近率≈3.5/秒、接近倍率≈2.1
+    const lnF = 0.95 / (1 + Math.exp(-(u - 0.16) / 0.028)); // ピーク接近率≈8.5/秒、接近倍率≈2.6（2026-12-21再較正後もデモが600点前後になるよう接近を速めた）
     span *= Math.exp(lnF);
     cx -= 0.03 * Math.min(1, u / 0.3);
     cy -= 0.05 * Math.min(1, u / 0.3);
