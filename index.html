@@ -465,6 +465,42 @@ dialog#terms,dialog#ranking{clip-path:var(--chamfer);border:0;box-shadow:inset 0
 #cabinet[data-state="boot"] .bulb,#cabinet[data-state="boot"] #pad,#cabinet[data-state="boot"] #goLamp .lamp{animation-duration:.01s}
 }
 
+
+/* 開始画面ランキング導線＋外部リンク（面取りプレート） */
+#startPanel .btnRow{flex-wrap:wrap}
+#startPanel .btnRow button.primary{flex:1 1 100%}
+@media (min-width:641px){
+  #startPanel .card{padding:12px 18px 10px}
+  #startPanel .card h2{font-size:20px;margin-bottom:6px}
+  #startPanel .card p.lead{font-size:12.5px;line-height:1.55;margin-bottom:9px}
+  #startPanel .steps{margin-bottom:9px}
+  #startPanel .steps li{padding:7px 8px}
+  #startPanel .privacyNote{font-size:12px;line-height:1.55;padding:8px 12px;margin-bottom:10px}
+  #startPanel .card .fine{display:none}
+  #startPanel .steps span{display:none}
+  #startPanel .steps b{font-size:12.5px}
+}
+@media (max-width:640px){
+  #startPanel .card{padding:12px 14px 10px}
+  #startPanel .card h2{font-size:18px;margin-bottom:6px}
+  #startPanel .card p.lead{font-size:12px;line-height:1.5;margin-bottom:8px}
+  #startPanel .steps{margin-bottom:8px}
+  #startPanel .steps li{padding:6px 5px}
+  #startPanel .privacyNote{font-size:11.5px;line-height:1.5;padding:8px 10px;margin-bottom:9px}
+  button.rankBtn{font-size:14.5px;padding:12px 10px;white-space:nowrap}
+}
+button.rankBtn{flex:1.5;clip-path:var(--chamfer-s);border:0;cursor:pointer;color:#2a1600;
+  background:linear-gradient(180deg,#ffe066,#ffd23f 45%,#e6a624);font-size:16px;font-weight:900;
+  padding:14px 16px;letter-spacing:.04em;box-shadow:inset 0 2px 0 rgba(255,255,255,.75),inset 0 -6px 0 #9a6508,0 8px 20px rgba(255,210,63,.3)}
+button.rankBtn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.75),inset 0 -3px 0 #9a6508}
+#startPanel .btnRow button.ghost{flex:1}
+#deck .deckBtn{width:auto;height:52px;padding:0 18px;clip-path:var(--chamfer-s);border-radius:0;
+  font-size:15px;font-weight:900;letter-spacing:.05em}
+footer{flex-wrap:wrap}
+footer a.extLink{clip-path:var(--chamfer-s);background:#19151d;color:var(--yellow);text-decoration:none;
+  font-weight:900;padding:7px 12px;box-shadow:inset 0 0 0 2px #6d45c4,inset 0 -4px 0 #0d0718}
+footer a.extLink:active{transform:translateY(2px)}
+
 /* ===== 結果画面: 登録導線を1画面に収める縦圧縮 ===== */
 /* 結果時は筐体クローム（トグル・デッキ・プレート・フッター）を畳んでステージを広げる */
 #cabinet[data-state="result"] #toggleRow,
@@ -564,8 +600,8 @@ dialog#terms,dialog#ranking{clip-path:var(--chamfer);border:0;box-shadow:inset 0
           </div>
           <div class="btnRow">
             <button class="primary" id="startBtn">カメラで測る</button>
+            <button class="rankBtn" data-open-ranking>🏆 ランキングを見る</button>
             <button class="ghost" id="demoBtn">デモ</button>
-            <button class="ghost" data-open-ranking>🏆 ランキング</button>
           </div>
           <p class="fine">明るい場所で、拳全体が画面に収まる距離（40〜70cm目安）からどうぞ。画面は実際に殴らないでください。未成年の方は保護者の同意のもとでご利用ください。</p>
         </div>
@@ -639,10 +675,12 @@ dialog#terms,dialog#ranking{clip-path:var(--chamfer);border:0;box-shadow:inset 0
 <div id="deck">
   <div id="coinSlot"><div class="slot" aria-hidden="true"></div><div class="play">1 PLAY<small>コイン不要・無料</small></div></div>
   <div class="spacer"></div>
-  <button class="deckBtn" data-open-ranking title="ランキング" aria-label="ランキングを開く">🏆</button>
+  <button class="deckBtn" data-open-ranking title="ランキング" aria-label="ランキングを開く">🏆 ランキング</button>
 </div>
 <div id="plate">⚠ 画面は実際に殴らないでください　スマホを固定して、拳は手前で止める</div>
 <footer>
+  <a class="extLink" href="https://mifron.mct-official.com/" target="_blank" rel="noopener noreferrer">Mifron ↗</a>
+  <a class="extLink" href="https://x.com/tatudrag0n" target="_blank" rel="noopener noreferrer">制作者 @tatudrag0n ↗</a>
   <span>Webパンチングマシーン by Mifron</span>
   <button class="linkBtn" data-open-ranking>ランキング</button>
   <button class="linkBtn" data-open-terms>プライバシー・利用規約</button>
@@ -1865,10 +1903,43 @@ function loadTurnstile(){
   });
   return turnstileLoading;
 }
+
+/* ニックネーム検閲（worker.js と同一ロジックを維持すること） */
+const NG_WORDS = [
+  "死ね", "しね", "殺す", "ころす", "殺害", "自殺", "首吊り", "くびつり",
+  "うんこ", "ちんこ", "まんこ", "おちんちん", "セックス", "せっくす", "エロ", "えろ",
+  "レイプ", "れいぷ", "強姦", "痴漢", "ちかん", "変態", "へんたい", "童貞", "どうてい",
+  "sex", "fuck", "fck", "shit", "bitch", "penis", "vagina", "porn", "rape", "dick", "pussy", "whore", "slut",
+  "きちがい", "気違い", "かたわ", "つんぼ", "めくら", "nigger", "nigga", "faggot", "retard",
+  "運営", "公式", "管理人", "管理者", "スタッフ", "サポート", "モデレーター",
+  "admin", "official", "moderator", "support", "staff", "mifron", "tatudrag0n", "tatudragon",
+];
+function normalizeForNg(name) {
+  let t = name.normalize("NFKC").toLowerCase();
+  t = t.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  const small = { "ぁ": "あ", "ぃ": "い", "ぅ": "う", "ぇ": "え", "ぉ": "お", "っ": "つ", "ゃ": "や", "ゅ": "ゆ", "ょ": "よ", "ゎ": "わ" };
+  t = t.replace(/[ぁぃぅぇぉっゃゅょゎ]/g, (c) => small[c]);
+  t = t.replace(/[@4]/g, "a").replace(/0/g, "o").replace(/[1!|]/g, "i").replace(/3/g, "e")
+       .replace(/5/g, "s").replace(/7/g, "t").replace(/\$/g, "s");
+  t = t.replace(/ー/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+  t = t.replace(/(.)\1+/g, "$1");
+  return t;
+}
+const NG_NORMALIZED = NG_WORDS.map(normalizeForNg);
+function nicknameUsable(raw) {
+  const name = raw.trim().replace(/\s+/g, " ");
+  const chars = [...name];
+  if (chars.length < 1 || chars.length > 12) return false;
+  if (/[\u0000-\u001f\u007f<>&"'`\\]/.test(name)) return false;
+  if (/https?:|www\.|\.(com|net|jp|io|xyz|top|site)\b/i.test(name)) return false;
+  const normalized = normalizeForNg(name);
+  return !NG_NORMALIZED.some((w) => w && normalized.includes(w));
+}
 async function registerScore(){
   if (!lastResult) return;
   const nickname = $("nicknameInput").value.trim();
   if (!nickname) { setRegisterStatus("ニックネームを入力してください（1〜12文字、公開されます）。", "ng"); return; }
+  if (!nicknameUsable(nickname)) { setRegisterStatus("その名前は使えません。別のニックネーム（1〜12文字）でお試しください。", "ng"); return; }
   if (!turnstileToken) { setRegisterStatus("認証チェックが完了していません。少し待ってからもう一度どうぞ。", "ng"); return; }
   const btn = $("registerBtn");
   btn.disabled = true;
